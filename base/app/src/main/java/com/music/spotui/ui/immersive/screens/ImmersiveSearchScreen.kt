@@ -178,7 +178,7 @@ fun ImmersiveSearchScreen(navController: NavController) {
         SongPlayer.playSong(song.url, context, songs = listOf(song), alone = true)
     }
 
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Immersive.Page)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Immersive.PageFill)) {
         // Wide windows: more browse tiles per row (two on phones), counted in the list's capped width.
         val browseCols = com.music.spotui.ui.components.WindowSize.columnsIn(
             minOf(maxWidth, com.music.spotui.ui.components.WindowSize.MaxPageWidth), 2, 220.dp)
