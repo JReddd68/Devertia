@@ -126,14 +126,15 @@ fun ImmersiveHomeScreen(navController: NavController) {
     }
 
     val hideDj = com.music.spotui.data.preferences.HideDjPref.hidden
+    val audiobooksShown = !com.music.spotui.data.preferences.HideAudiobooksPref.on
     val podcastsShown = Features.PODCASTS
-    LaunchedEffect(podcastsShown, facet) {
+    LaunchedEffect(podcastsShown, audiobooksShown, facet) {
         val parent = com.music.spotui.data.entity.HomeSubChips.parentOf(facet) ?: facet
-        if (!podcastsShown && (parent == "podcasts-chip" || parent == "audiobooks-chip")) {
+        if ((!podcastsShown && parent == "podcasts-chip") || (!audiobooksShown && parent == "audiobooks-chip")) {
             homeViewModel.selectFacet("")
         }
     }
-    val sections = remember(feed, hideDj, podcastsShown) {
+    val sections = remember(feed, hideDj, podcastsShown, audiobooksShown) {
         val all = feed?.sections.orEmpty().withoutPodcastShows()
         if (hideDj) all.withoutDj() else all
     }
@@ -165,6 +166,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
                         "audiobooks-chip" to stringResource(R.string.audiobooks_title),
                     ),
                     podcasts = Features.PODCASTS,
+                    audiobooks = audiobooksShown,
                     select = homeViewModel::selectFacet,
                 )
             }

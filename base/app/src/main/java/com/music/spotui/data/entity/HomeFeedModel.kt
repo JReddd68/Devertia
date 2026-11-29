@@ -40,8 +40,19 @@ data class HomeSection(
  * (and a shelf left empty goes).
  */
 fun List<HomeSection>.withoutPodcastShows(): List<HomeSection> =
-    if (com.music.spotui.data.api.Features.PODCASTS) this
-    else map { s -> s.copy(items = s.items.filterNot { it is HomeItem.Show }) }.filter { it.items.isNotEmpty() }
+    filterHomeShows(
+        hidePodcasts = !com.music.spotui.data.api.Features.PODCASTS,
+        hideAudiobooks = com.music.spotui.data.preferences.HideAudiobooksPref.on,
+    )
+
+/** Spotify books and chapters have distinct URIs even though Home uses one show model. */
+fun List<HomeSection>.filterHomeShows(hidePodcasts: Boolean, hideAudiobooks: Boolean): List<HomeSection> =
+    if (!hidePodcasts && !hideAudiobooks) this
+    else map { section ->
+        section.copy(items = section.items.filterNot { item ->
+            item is HomeItem.Show && if (item.uri.startsWith("spotify:audiobook:") || item.uri.startsWith("spotify:chapter:")) hideAudiobooks else hidePodcasts
+        })
+    }.filter { it.items.isNotEmpty() }
 
 /** The shelves without Spotify's DJ (a playlist card named "DJ"); a shelf left empty goes. */
 fun List<HomeSection>.withoutDj(): List<HomeSection> =

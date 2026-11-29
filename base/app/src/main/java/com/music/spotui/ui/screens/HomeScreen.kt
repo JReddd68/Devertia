@@ -148,14 +148,15 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
     // With podcasts off, their shows and episodes leave the feed (and a section left empty goes).
     // Kept between recompositions: a new list for every one of them would restart the rows below.
     val hideDj = com.music.spotui.data.preferences.HideDjPref.hidden
+    val audiobooksShown = !com.music.spotui.data.preferences.HideAudiobooksPref.on
     val podcastsShown = com.music.spotui.data.api.Features.PODCASTS
-    androidx.compose.runtime.LaunchedEffect(podcastsShown, facet) {
+    androidx.compose.runtime.LaunchedEffect(podcastsShown, audiobooksShown, facet) {
         val parent = com.music.spotui.data.entity.HomeSubChips.parentOf(facet) ?: facet
-        if (!podcastsShown && (parent == "podcasts-chip" || parent == "audiobooks-chip")) {
+        if ((!podcastsShown && parent == "podcasts-chip") || (!audiobooksShown && parent == "audiobooks-chip")) {
             onFacet("")
         }
     }
-    val sections = remember(feed, hideDj, podcastsShown) {
+    val sections = remember(feed, hideDj, podcastsShown, audiobooksShown) {
         val all = feed.sections.withoutPodcastShows()
         if (hideDj) all.withoutDj() else all
     }
@@ -297,6 +298,8 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
                 HomePill(labels.getValue("music-chip")) { onFacet("music-chip") }
                 if (com.music.spotui.data.api.Features.PODCASTS) {
                     HomePill(labels.getValue("podcasts-chip")) { onFacet("podcasts-chip") }
+                }
+                if (!com.music.spotui.data.preferences.HideAudiobooksPref.on) {
                     HomePill(labels.getValue("audiobooks-chip")) { onFacet("audiobooks-chip") }
                 }
             } else {

@@ -1111,6 +1111,10 @@ private fun DisplayPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
                 ImmersiveSwitchRow(stringResource(R.string.settings_hide_podcasts_title), checked = com.music.spotui.data.preferences.HidePodcastsPref.on,
                     onChecked = { com.music.spotui.data.preferences.HidePodcastsPref.set(ctx, it) }, detail = stringResource(R.string.settings_hide_podcasts_detail))
             }
+            row {
+                ImmersiveSwitchRow(stringResource(R.string.settings_hide_audiobooks_title), checked = com.music.spotui.data.preferences.HideAudiobooksPref.on,
+                    onChecked = { com.music.spotui.data.preferences.HideAudiobooksPref.set(ctx, it) }, detail = stringResource(R.string.settings_hide_audiobooks_detail))
+            }
 
             row {
                 ImmersiveSwitchRow(stringResource(R.string.settings_player_source_title), checked = com.music.spotui.data.preferences.PlayerSourceLinePref.on,

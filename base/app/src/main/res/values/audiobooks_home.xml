@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_hide_audiobooks_title">Hide audiobooks on Home</string>
+    <string name="settings_hide_audiobooks_detail">Removes audiobooks and chapters from Home; keeps podcasts</string>
+</resources>

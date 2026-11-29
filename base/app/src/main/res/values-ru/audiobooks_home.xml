@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_hide_audiobooks_title">Скрыть аудиокниги на главной</string>
+    <string name="settings_hide_audiobooks_detail">Убирает аудиокниги и главы с главной, сохраняя подкасты</string>
+</resources>
