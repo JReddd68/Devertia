@@ -72,3 +72,43 @@ class RadioFavoritesStoreTest {
         assertTrue(ids().isEmpty())
     }
 }
+
+class RadioFavoritesOrderTest {
+    private fun station(id: String) = RadioStation(
+        stationUuid = id, name = "Station $id", streamUrl = "https://radio.example.com/$id.mp3", homepage = "", favicon = "",
+        tags = emptyList(), country = "", countryCode = "", language = "", codec = "MP3", bitrateKbps = 128, votes = 0,
+        clickCount = 0, lastCheckOk = true,
+    )
+    private fun file() = File(Files.createTempDirectory("radio").toFile(), "radio_favorites.json")
+    private fun ids() = RadioFavoritesStore.list().map { it.stationUuid }
+
+    @Test fun aMovedOrderIsSavedAndReadBack() {
+        val f = file()
+        RadioFavoritesStore.load(f)
+        listOf("a", "b", "c").forEachIndexed { i, id -> RadioFavoritesStore.add(station(id), now = 1_000L * (i + 1)) }
+        assertEquals(listOf("c", "b", "a"), ids())
+        assertTrue(RadioFavoritesStore.reorder(listOf("a", "c", "b")))
+        RadioFavoritesStore.load(f)
+        assertEquals(listOf("a", "c", "b"), ids())
+    }
+
+    @Test fun anOrderThatDoesNotNameTheFavoritesIsRefused() {
+        RadioFavoritesStore.load(file())
+        RadioFavoritesStore.add(station("a"), now = 1)
+        RadioFavoritesStore.add(station("b"), now = 2)
+        assertFalse(RadioFavoritesStore.reorder(listOf("a")))
+        assertFalse(RadioFavoritesStore.reorder(listOf("a", "x")))
+        assertEquals(listOf("b", "a"), ids())
+    }
+
+    @Test fun aNewFavoriteGoesOnTopOfAMovedOrder() {
+        RadioFavoritesStore.load(file())
+        RadioFavoritesStore.add(station("a"), now = 1)
+        RadioFavoritesStore.add(station("b"), now = 2)
+        RadioFavoritesStore.reorder(listOf("a", "b"))
+        RadioFavoritesStore.add(station("c"), now = 3)
+        assertEquals(listOf("c", "a", "b"), ids())
+        RadioFavoritesStore.remove("a")
+        assertEquals(listOf("c", "b"), ids())
+    }
+}

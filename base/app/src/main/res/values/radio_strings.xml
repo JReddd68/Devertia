@@ -13,4 +13,7 @@
     <string name="live_radio_error">The radio directory could not be reached. Check your connection and try again.</string>
     <string name="live_radio_settings_title">Live Radio</string>
     <string name="live_radio_settings_detail">Adds a Live Radio folder to Your Library, under Local Files. Searches go to the radio-browser.info directory; each station\'s logo and stream come from that station\'s own server.</string>
+    <string name="live_radio_reorder_hint">Drag a station by its handle to move it</string>
+    <string name="live_radio_shuffle">Play a random station</string>
+    <string name="live_radio_shuffle_none">No working station found. Try again.</string>
 </resources>

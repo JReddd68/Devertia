@@ -20,6 +20,14 @@ import kotlinx.coroutines.launch
 object RadioPlayer {
     private var started: RadioStation? = null
 
+    /** Counts the stations started: a shuffle that finds its station after another was picked leaves it alone. */
+    private var playRequest = 0
+
+    /** A random station is being looked for (the shuffle buttons show it, and are not pressed twice). */
+    val shuffling = androidx.compose.runtime.mutableStateOf(false)
+
+    enum class Shuffled { STARTED, NOTHING_FOUND, DIRECTORY_UNREACHABLE, SUPERSEDED }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** The station [LocalPlayer] is on (playing or paused) — null once anything else plays, or nothing does. */
@@ -28,11 +36,36 @@ object RadioPlayer {
         return station.takeIf { LocalPlayer.current()?.let { it.isRadio && it.id == stableId(station) } == true }
     }
 
+    /**
+     * Whether a Live Radio station is what plays, for a composable: reads the shown song's id, so the
+     * caller recomposes when the song (and with it the playback source) changes.
+     */
+    fun isActive(): Boolean {
+        Graph.currentSongState.songId.value
+        return current() != null
+    }
+
+    /**
+     * The Spotify-liked state [spotifyLiked] a screen holds, or - while a station plays - whether that
+     * station is a Live Radio favorite. Reads the favorites map, so a screen using it recomposes on a change.
+     */
+    fun likedOr(spotifyLiked: Boolean): Boolean =
+        current()?.let { RadioFavoritesStore.favorites.containsKey(it.stationUuid) } ?: spotifyLiked
+
+    /** Sets whether the station playing is a favorite; false (nothing done) when no station plays, so the caller keeps its own like. */
+    fun setCurrentFavorite(on: Boolean): Boolean {
+        val station = current() ?: return false
+        if (on) RadioFavoritesStore.add(station) else RadioFavoritesStore.remove(station.stationUuid)
+        return true
+    }
+
     /** Starts [station]: LocalPlayer.play pauses Spotify / whatever else was playing on its own. */
     fun play(station: RadioStation) {
         // A favorite saved before a stream was checked, say: never handed to a player that would fail on it.
         if (!RadioBrowserApi.playable(station.streamUrl)) return
         started = station
+        playRequest++
+        RadioStreamInfo.begin(station.streamUrl)
         LocalPlayer.play(
             listOf(track(station)), 0,
             context = Graph.app.getString(app.myspoti.engine.R.string.live_radio_title), contextUri = "",
@@ -40,22 +73,41 @@ object RadioPlayer {
         scope.launch { RadioBrowserApi.reportClick(station.stationUuid) }
     }
 
+    /**
+     * Plays a random working station of the whole directory (see [RadioBrowserApi.randomReachable]: a few
+     * streams are tried at most, so a bad run ends). Call from the main thread; the network runs off it.
+     * A station picked by hand while this looked is not replaced by its find ([Shuffled.SUPERSEDED]).
+     */
+    suspend fun shuffle(): Shuffled {
+        if (shuffling.value) return Shuffled.SUPERSEDED
+        shuffling.value = true
+        val request = ++playRequest
+        try {
+            val station = try { RadioBrowserApi.randomReachable() } catch (e: java.io.IOException) { return Shuffled.DIRECTORY_UNREACHABLE }
+                ?: return Shuffled.NOTHING_FOUND
+            if (playRequest != request) return Shuffled.SUPERSEDED
+            play(station)
+            return Shuffled.STARTED
+        } finally {
+            shuffling.value = false
+        }
+    }
+
     /** Leaves radio: only actually stops LocalPlayer if it is still on the station (not, say, a song since played). */
     fun stop() {
         if (LocalPlayer.current()?.isRadio == true) LocalPlayer.stop()
         started = null
+        RadioStreamInfo.end()
     }
 
     /**
-     * Shares the station playing as plain text, its name and homepage: not as a Spotify Code (its
-     * image is drawn by Spotify's server, which would be sent the station), and never the stream
-     * address itself.
+     * Shares the stream address the station is playing from, and nothing else (no name, no homepage):
+     * the very URL [LocalPlayer] was handed ([track]'s uri), for an HLS station its playlist.
      */
     fun share(context: Context) {
         val station = current() ?: return
-        val homepage = station.homepage.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-        val text = listOfNotNull(station.name, homepage).joinToString("\n")
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        val url = LocalPlayer.current()?.uri?.toString()?.takeIf { it.isNotBlank() } ?: station.streamUrl
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
         context.startActivity(Intent.createChooser(send, context.getString(app.myspoti.engine.R.string.action_share_label)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 

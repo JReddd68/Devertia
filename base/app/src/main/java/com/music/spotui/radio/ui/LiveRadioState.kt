@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,8 +35,24 @@ internal class LiveRadioState(query: String = "", genre: String = "") {
     var error by mutableStateOf(false)
         private set
 
+    /** The suggestions are being drawn again after a pull down: the pull's indicator shows. */
+    var refreshing by mutableStateOf(false)
+        private set
+    /** Counts the pulls down: each one is a new key for the asks, so the suggestions are drawn again. */
+    var drawn by mutableIntStateOf(0)
+        private set
+
+    /** [results] is a random draw (not a search's answer): it can stay on screen while the next draw is asked for. */
+    private var showsRandom = false
+
     /** Nothing searched or picked: the favorites and the popular stations show. */
     val browsing: Boolean get() = query.isBlank() && genre.isBlank()
+
+    /** Pulled down: draws the suggestions again (a search or genre shown is asked again, with the same words). */
+    fun refresh() {
+        refreshing = true
+        drawn++
+    }
 
     /** A genre chip tapped: picked (a search typed is cleared), or put down when it already was. */
     fun pick(tag: String) {
@@ -57,16 +74,17 @@ internal class LiveRadioState(query: String = "", genre: String = "") {
         error = false
         unplayable = 0
         if (q.isBlank() && g.isBlank()) {
-            // Curated picks show immediately, so "Popular" is never empty while the directory
-            // call is in flight (or if it fails); the live top stations are appended after,
-            // skipping any curated station the directory already returned.
-            results = RadioBrowserApi.curatedPopular
+            // A new random draw of the directory every time the screen opens or is pulled down. What
+            // showed before stays until the new one is there (and when it cannot be had, with the error said).
+            if (!showsRandom) results = null
             loading = true
-            ask { RadioBrowserApi.topStations() }?.let { top ->
-                val curatedNames = RadioBrowserApi.curatedPopular.map { it.name.lowercase() }.toSet()
-                results = RadioBrowserApi.curatedPopular + top.filter { it.name.lowercase() !in curatedNames }
+            try {
+                ask { RadioBrowserApi.randomStations() }?.let { results = it; showsRandom = true }
+                if (results == null) results = emptyList()
+            } finally {
+                loading = false
+                refreshing = false
             }
-            loading = false
             return
         }
         if (q.isNotBlank()) delay(400)
@@ -76,8 +94,10 @@ internal class LiveRadioState(query: String = "", genre: String = "") {
         val found = uuid?.let { ask { RadioBrowserApi.byUuid(it) }?.takeIf { r -> r.stations.isNotEmpty() || r.unplayable > 0 } }
             ?: ask { RadioBrowserApi.search(query = q, tag = g) }
         results = found?.stations
+        showsRandom = false
         unplayable = found?.unplayable ?: 0
         loading = false
+        refreshing = false
     }
 
     /** [call]'s answer, or null with [error] set when the directory could not be reached. */
@@ -97,8 +117,18 @@ internal class LiveRadioState(query: String = "", genre: String = "") {
 internal fun rememberLiveRadioState(): LiveRadioState {
     val state = rememberSaveable(saver = LiveRadioState.Saver) { LiveRadioState() }
     LaunchedEffect(Unit) { state.loadGenres() }
-    LaunchedEffect(state.query, state.genre) { state.load() }
+    LaunchedEffect(state.query, state.genre, state.drawn) { state.load() }
     return state
+}
+
+/** Says what a shuffle could not do: nothing when a station started (or another was picked meanwhile). */
+internal fun announceShuffle(context: android.content.Context, result: com.music.spotui.radio.RadioPlayer.Shuffled) {
+    val message = when (result) {
+        com.music.spotui.radio.RadioPlayer.Shuffled.NOTHING_FOUND -> app.myspoti.engine.R.string.live_radio_shuffle_none
+        com.music.spotui.radio.RadioPlayer.Shuffled.DIRECTORY_UNREACHABLE -> app.myspoti.engine.R.string.live_radio_error
+        else -> return
+    }
+    android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
 }
 
 /** A station's line under its name, either look: its country, first genre and bitrate. */

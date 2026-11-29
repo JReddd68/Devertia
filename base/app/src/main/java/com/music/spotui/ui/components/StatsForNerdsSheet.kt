@@ -84,10 +84,12 @@ internal object NerdStats {
     suspend fun read(context: Context): List<NerdSection> = buildList {
         val local = LocalPlayer.active.value
         if (local) add(exoSection(context))
+        if (local) RadioNerdStats.section(context)?.let { add(it) }
         add(spotifySection(context, local))
     }
 
     private fun exoSection(c: Context): NerdSection {
+        val radio = com.music.spotui.radio.RadioPlayer.current() != null
         val rows = ArrayList<Pair<String, String>>()
         fun row(label: Int, value: String?) { if (!value.isNullOrBlank()) rows += c.getString(label) to value }
         val t = LocalPlayer.current()
@@ -98,6 +100,7 @@ internal object NerdStats {
             id != null -> ExtensionAudio.streamedBy(t)?.let { c.getString(R.string.nerd_source_extension, it) } ?: c.getString(R.string.nerd_source_extension_waiting)
             download != null -> c.getString(R.string.nerd_source_download, listOfNotNull(download.file.substringAfterLast('.', "").uppercase().ifBlank { null },
                 download.source.ifBlank { null }, download.providerId?.let { Extensions.registry.value.find(it)?.name }).joinToString(" · "))
+            radio -> c.getString(R.string.nerd_source_radio)
             t != null -> c.getString(R.string.nerd_source_file)
             else -> null
         })
@@ -107,7 +110,8 @@ internal object NerdStats {
         // The extension's own quality setting (manifest role quality) when it played or fetched the song.
         row(R.string.nerd_ext_quality, id?.let { Extensions.attempts.latest(it)?.sourceQuality } ?: download?.extensionQuality)
         val f = LocalPlayer.audioFormat()
-        if (f == null) {
+        // A station's format, bit rate and protocol are in its own section (see RadioNerdStats).
+        if (radio) Unit else if (f == null) {
             if (!CastPlayback.active) row(R.string.nerd_codec, c.getString(R.string.nerd_format_unknown))
         } else {
             val mime = f.sampleMimeType ?: f.codecs
@@ -118,12 +122,12 @@ internal object NerdStats {
             row(R.string.nerd_bit_depth, bits(c, f.pcmEncoding) ?: stream?.bitDepth?.let { c.getString(R.string.nerd_bit_depth_announced, it) })
             row(R.string.nerd_channels, f.channelCount.takeIf { it > 0 }?.toString())
         }
-        val kbps = (f?.bitrate?.takeIf { it > 0 } ?: f?.averageBitrate?.takeIf { it > 0 })?.let { c.getString(R.string.nerd_bitrate_value, it / 1000) }
+        val kbps = if (radio) null else (f?.bitrate?.takeIf { it > 0 } ?: f?.averageBitrate?.takeIf { it > 0 })?.let { c.getString(R.string.nerd_bitrate_value, it / 1000) }
             ?: download?.takeIf { it.bytes > 0 }?.let { d ->
                 val ms = LocalPlayer.knownLength() ?: t.durationMs
                 if (ms > 0) c.getString(R.string.nerd_bitrate_average, (d.bytes * 8 / ms).toInt()) else null
             }
-        row(R.string.nerd_bitrate, kbps)
+        if (!radio) row(R.string.nerd_bitrate, kbps)
         row(R.string.nerd_file_size, download?.bytes?.takeIf { it > 0 }?.let { android.text.format.Formatter.formatShortFileSize(c, it) })
         row(R.string.nerd_buffer, LocalPlayer.bufferedAheadMs()?.let { c.getString(R.string.nerd_buffer_value, it / 1000.0) })
         row(R.string.nerd_state, LocalPlayer.playbackState())

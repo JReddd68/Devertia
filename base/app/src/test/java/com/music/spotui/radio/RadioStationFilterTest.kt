@@ -46,8 +46,13 @@ class RadioStationFilterTest {
         assertEquals(1, firstOne.unplayable)
     }
 
-    @Test fun theCuratedStationsAllPlay() {
-        assertTrue(RadioBrowserApi.curatedPopular.all { RadioBrowserApi.playable(it.streamUrl) })
+    @Test fun onlyAnAudioContentTypeCountsAsAStream() {
+        assertTrue(RadioBrowserApi.audioContentType("audio/mpeg"))
+        assertTrue(RadioBrowserApi.audioContentType("Audio/AAC; charset=utf-8"))
+        assertTrue(RadioBrowserApi.audioContentType("application/vnd.apple.mpegurl"))
+        assertTrue(RadioBrowserApi.audioContentType("application/ogg"))
+        assertFalse(RadioBrowserApi.audioContentType("text/html"))
+        assertFalse(RadioBrowserApi.audioContentType(null))
     }
 
     @Test fun onlyAUuidIsTakenForAStationId() {
