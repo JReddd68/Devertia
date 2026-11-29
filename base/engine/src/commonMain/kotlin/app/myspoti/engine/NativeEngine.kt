@@ -4,9 +4,13 @@
 package app.myspoti.engine
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
@@ -179,6 +183,7 @@ class NativeEngine(
     private var stateIndex = -1
     @Volatile private var current: Playback? = null
     private var flushOnFirstPlay = false
+    private var lookahead: Lookahead? = null
     private val pendingCommands = ArrayDeque<SentCommand>()
     private var lastCommandEndpoint: String = ""
     private var lastSkippedFromTrack: SmTrack? = null
@@ -204,6 +209,21 @@ class NativeEngine(
             commandLock.unlock()
         }
     }
+    private class Lookahead(val fileId: String, val media: Deferred<PlayableMedia?>) {
+        var prepare: Job? = null
+    }
+
+    // The media job never takes the state lock. Its optional player preparation does, and must
+    // not be awaited by a confirmed load; cancel that part when the server picks a track.
+    private fun takeLookahead(fileId: String? = null): Deferred<PlayableMedia?>? {
+        val pending = lookahead ?: return null
+        lookahead = null
+        pending.prepare?.cancel()
+        if (pending.fileId == fileId) return pending.media
+        pending.media.cancel()
+        return null
+    }
+
     private class OutgoingPlayback(
         val playback: Playback,
         val machineId: String?,
@@ -268,6 +288,7 @@ class NativeEngine(
 
     /** Leaves like a closing tab: finalizes the current track, then the two DELETEs of SESSION.md. */
     suspend fun close() = lock.withLock {
+        takeLookahead()
         // A report the server refuses must not keep the device registered and the socket open.
         current?.let { runCatching { finalize(it, "endplay", null) }; player.stop() }
         current = null
@@ -317,24 +338,54 @@ class NativeEngine(
     // ---------------------------------------------------------------- user commands
 
     /** Plays [contextUri] (album, playlist, `spotify:track:...`), optionally from a track of it. */
-    suspend fun play(contextUri: String, trackUri: String? = null, trackIndex: Int? = null, feature: String = "harmony", order: List<String>? = null, shuffle: Boolean? = null) =
+    suspend fun play(contextUri: String, trackUri: String? = null, trackIndex: Int? = null, feature: String = "harmony", order: List<String>? = null, shuffle: Boolean? = null) {
         command("play", Bodies.playFields(config, contextUri, trackUri, trackIndex, feature, order, env.nowMs(), shuffle))
+    }
 
     suspend fun pause() {
         player.pause()
         command("pause")
     }
-    suspend fun resume() = command("resume")
-    suspend fun skipNext() = command("skip_next")
-    suspend fun skipTo(uri: String, uid: String? = null) = command(
-        "skip_next",
-        buildJsonObject {
+    suspend fun resume() { command("resume") }
+    suspend fun skipNext() { command("skip_next") }
+    suspend fun skipTo(uri: String, uid: String? = null) { command("skip_next", targetFields(uri, uid)) }
+
+    data class QueueEntry(val uri: String, val uid: String?)
+    data class ForwardQueue(val current: QueueEntry, val upcoming: List<QueueEntry>)
+
+    /** Reads the queue only after the previous command and its state report have settled. */
+    suspend fun jumpForward(steps: Int, queue: () -> ForwardQueue?): Boolean =
+        command("skip_next", select = select@{
+            val snapshot = queue() ?: return@select null
+            val playback = current ?: return@select null
+            val state = machine?.states?.getOrNull(stateIndex)?.takeIf { it.id == playback.stateId }
+                ?: return@select null
+            val uri = playback.track.metadata.uri
+            val entries = listOf(snapshot.current) + snapshot.upcoming
+            val exact = entries.indices.filter { entries[it].uri == uri &&
+                !state.trackUid.isNullOrBlank() && entries[it].uid == state.trackUid }
+            val anchor = exact.singleOrNull() ?: entries.indices.singleOrNull { entries[it].uri == uri }
+                ?: return@select null
+            if (anchor != 0 || !state.trackUid.isNullOrBlank() && snapshot.current.uid != state.trackUid) {
+                // The page may still be showing a previous track. Anchor to the native state,
+                // and do not use its remaining order unless the next transition agrees as well.
+                val nativeNext = resolveTransition(machine, state.transitions.skipNext)?.third ?: return@select null
+                if (entries.getOrNull(anchor + 1)?.uri != nativeNext.metadata.uri) return@select null
+            }
+            val target = entries.getOrNull(anchor + steps) ?: return@select null
+            if (!target.uri.startsWith("spotify:track:") && !target.uri.startsWith("spotify:episode:") &&
+                !target.uri.startsWith("spotify:chapter:")) return@select null
+            if (target.uid.isNullOrBlank() && (snapshot.current.uri == target.uri ||
+                    snapshot.upcoming.count { it.uri == target.uri } != 1)) return@select null
+            targetFields(target.uri, target.uid)
+        })
+
+    private fun targetFields(uri: String, uid: String?) = buildJsonObject {
             putJsonObject("track") {
                 put("uri", uri)
                 if (!uid.isNullOrBlank()) put("uid", uid)
             }
-        },
-    )
+        }
     /**
      * A seek of the song loaded here. Sent once a load under way is reported (its
      * `before_track_load` answered): the server applies a seek to the state the device last
@@ -386,20 +437,31 @@ class NativeEngine(
         lock.withLock { pendingCommands.addLast(SentCommand("transfer", id, t0, env.nowMs() - t0, r.status)) }
     }
 
-    private suspend fun command(endpoint: String, fields: JsonObject = JsonObject(emptyMap())) {
+    private suspend fun command(
+        endpoint: String,
+        fields: JsonObject = JsonObject(emptyMap()),
+        select: (() -> JsonObject?)? = null,
+    ): Boolean {
         commandLock.lock()
         var sent: SentCommand? = null
         try {
-            lock.withLock {}
-            lastCommandEndpoint = if ("track" in fields) "jump" else endpoint
             val id = env.randomHex(32)
-            val t0 = env.nowMs()
-            val cmd = SentCommand(endpoint, id, t0, 0, 0)
+            var t0 = 0L
+            var payload = fields
+            val cmd = lock.withLock {
+                if (select != null) payload = select() ?: return@withLock null
+                lastCommandEndpoint = if ("track" in payload) "jump" else endpoint
+                t0 = env.nowMs()
+                SentCommand(endpoint, id, t0, 0, 0).also { pendingCommands.addLast(it) }
+            }
+            if (cmd == null) {
+                commandLock.unlock()
+                return false
+            }
             sent = cmd
-            lock.withLock { pendingCommands.addLast(cmd) }
             val r = sp.send(
                 "POST", "$spclient/connect-state/v1/player/command/from/$deviceId/to/$deviceId", HeaderProfile.PLAYER,
-                body = Bodies.command(endpoint, id, fields).toString().encodeToByteArray(), contentType = "application/json",
+                body = Bodies.command(endpoint, id, payload).toString().encodeToByteArray(), contentType = "application/json",
             )
             cmd.latency = env.nowMs() - t0
             cmd.status = r.status
@@ -415,6 +477,7 @@ class NativeEngine(
                     cmd.guard = guardJob
                 }
             }
+            return true
         } catch (t: Throwable) {
             val failed = sent
             if (failed != null) {
@@ -459,6 +522,7 @@ class NativeEngine(
             // Remember the song before the state is cleared: the caller needs it to pull playback back.
             val takenUri = current?.track?.metadata?.uri
             val takenPosition = current?.lastPosition ?: 0L
+            takeLookahead()
             ackCommand()
             current?.let { finalize(it, "remote", null); player.stop() }
             current = null
@@ -490,6 +554,7 @@ class NativeEngine(
             ) {
                 duplicateSkipsInRow++
                 lastSkippedFromTrack = prevTrack
+                takeLookahead()
                 current = null
                 machine = sm
                 stateIndex = index
@@ -598,6 +663,7 @@ class NativeEngine(
                 return
             }
             // No ad request is made and nothing is reported as played (decision of 2026-10-16).
+            takeLookahead()
             current = null
             try {
                 player.stop()
@@ -669,8 +735,11 @@ class NativeEngine(
         val file = Resolver.chooseFile(track, formatFilter, lowestQuality) ?: throw EngineException.Protocol("no playable file for ${track.metadata.uri}")
         publishNowTrack(track, position, false, buffering = !paused)
         val t0 = env.nowMs()
+        val pending = takeLookahead(file.fileId)
         val p = try {
-            val media = resolver.resolve(track, formatFilter, lowestQuality)
+            val media = resolver.cached(file.fileId)
+                ?: pending?.await()?.takeIf(resolver::isFresh)?.also(resolver::remember)
+                ?: resolver.resolve(track, file)
             val playback = Playback(state.id, track, file, media, position, paused, reasonStart, t0, env.nowMs() - t0)
             current = playback
             publishNow(playback, position, false, buffering = !paused)
@@ -678,6 +747,7 @@ class NativeEngine(
             player.load(media, position, !paused, licences.channel())
             playback
         } finally {
+            pending?.cancel()
             if (acknowledgeAtMs != null) ackCommand(acknowledgeAtMs)
             finalizeOutgoing(outgoing, state.id)
         }
@@ -882,12 +952,14 @@ class NativeEngine(
         finalize(p, "trackdone", nextState?.id, shownPosition, keepMachine = true)
         current = null
         if (next == null || nextState == null || nextTrack == null) {
+            takeLookahead()
             player.stop()
             emit(EngineEvent.ContextEnded(p.track.metadata.uri, p.track.metadata.contextUri))
             return
         }
         stateIndex = machine?.states?.indexOfFirst { it.id == nextState.id } ?: -1
         if (state?.options?.repeatingTrack != true && nextState.trackProvider != "queue" && isDuplicateRelease(p.track, nextTrack)) {
+            takeLookahead()
             player.stop()
             duplicateSkipsInRow = 1
             lastSkippedFromTrack = p.track
@@ -907,7 +979,7 @@ class NativeEngine(
     }
 
     /** Resolves and licenses the track `advance` (else `skip_next`) leads to, so a skip starts at once. */
-    private suspend fun preloadNext(p: Playback) {
+    private fun preloadNext(p: Playback) {
         if (p.preloaded) return
         p.preloaded = true
         val sm = machine ?: return
@@ -916,11 +988,32 @@ class NativeEngine(
         val track = resolved.third.takeIf {
             it.contentType != "AD" && (state.options?.repeatingTrack == true || resolved.second.trackProvider == "queue" || !isDuplicateRelease(p.track, it))
         } ?: return
-        runCatching {
-            val media = resolver.resolve(track, formatFilter, lowestQuality)
-            player.preload(media, licences.channel())
-            emit(EngineEvent.Preloaded(track.metadata.uri))
-        }.onFailure { emit(EngineEvent.Failure("preload: ${it.message}")) }
+        val file = Resolver.chooseFile(track, formatFilter, lowestQuality) ?: return
+        val cached = resolver.cached(file.fileId)
+        val pending = Lookahead(file.fileId, scope.async {
+            try {
+                cached ?: resolver.fetch(track, file)
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                emit(EngineEvent.Failure("preload: ${e.message}"))
+                null
+            }
+        })
+        lookahead = pending
+        pending.prepare = scope.launch {
+            val media = pending.media.await() ?: return@launch
+            lock.withLock {
+                if (lookahead !== pending || current !== p) return@withLock
+                resolver.remember(media)
+                try {
+                    player.preload(media, licences.channel())
+                    emit(EngineEvent.Preloaded(track.metadata.uri))
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    emit(EngineEvent.Failure("preload: ${e.message}"))
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- sending

@@ -257,10 +257,32 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     }
 
     private val queuedSteps = java.util.concurrent.atomic.AtomicInteger(0)
+    private val lastNextTap = java.util.concurrent.atomic.AtomicLong(0)
+    // A burst on the phone can include a >220 ms gap even during continuous tapping.
+    private const val NEXT_QUIET_MS = 320L
+    private const val NEXT_BATCH_MAX_MS = 2_000L
+
+    private fun forwardQueue(queue: app.myspoti.api.Queue?): NativeEngine.ForwardQueue? {
+        val current = queue?.current ?: return null
+        fun entry(item: app.myspoti.api.NowPlaying) = NativeEngine.QueueEntry(item.uri, item.uid)
+        return NativeEngine.ForwardQueue(entry(current), (queue.queued + queue.nextUp).map(::entry))
+    }
+
+    private suspend fun collectSteps(): Int {
+        val deadline = android.os.SystemClock.elapsedRealtime() + NEXT_BATCH_MAX_MS
+        while (queuedSteps.get() > 0) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val wait = minOf(lastNextTap.get() + NEXT_QUIET_MS, deadline) - now
+            if (wait <= 0) break
+            kotlinx.coroutines.delay(wait)
+        }
+        return queuedSteps.getAndSet(0)
+    }
     private val drainingSteps = java.util.concurrent.atomic.AtomicBoolean(false)
     internal val skipInFlight: Boolean get() = drainingSteps.get() || queuedSteps.get() != 0
 
     fun skipNextQueued() {
+        lastNextTap.set(android.os.SystemClock.elapsedRealtime())
         queuedSteps.incrementAndGet()
         commandAtMs = System.currentTimeMillis()
         drainSteps()
@@ -286,9 +308,39 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 // keeping the screen on the last song while nothing moved (reported 1.0.9/1.0.10).
                 var coldStep = false
                 while (!coldStep) {
-                    val delta = queuedSteps.getAndSet(0)
+                    val delta = collectSteps()
                     if (delta == 0) break
                     if (delta > 0) {
+                        if (delta > 1) {
+                            val jumped = try {
+                                foreground()
+                                val e = ready()
+                                val player = MyspotiRuntime.spotify.player
+                                val sent = e.now.value != null && (
+                                    e.jumpForward(delta) { forwardQueue(player.queue.value) } ||
+                                        run {
+                                            val queue = try {
+                                                kotlinx.coroutines.withTimeoutOrNull(800L) { player.readQueue() }
+                                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                                throw e
+                                            } catch (_: Exception) {
+                                                null
+                                            }
+                                            queue != null && engine === e && e.jumpForward(delta) { forwardQueue(queue) }
+                                        }
+                                    )
+                                if (sent) log("next burst: sent one jump for $delta steps")
+                                sent
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // The server may have applied the command despite a failed response.
+                                log("next burst failed: ${e.message}")
+                                true
+                            }
+                            if (jumped) continue
+                            log("next burst: no verified target for $delta steps, using normal Next")
+                        }
                         repeat(delta) {
                             if (coldStep) return@repeat
                             commandAtMs = System.currentTimeMillis()

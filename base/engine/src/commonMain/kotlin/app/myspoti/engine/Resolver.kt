@@ -25,12 +25,15 @@ internal class Resolver(
     private val cache = HashMap<String, PlayableMedia>()
     var spclient: String = ""
 
-    fun cached(fileId: String): PlayableMedia? = cache[fileId]?.takeIf { it.expiresAtMs - 60_000 > env.nowMs() }
+    // Cache access is serialized by NativeEngine. Only fetch(), which does not touch it, runs in lookahead jobs.
+    fun isFresh(media: PlayableMedia): Boolean = media.expiresAtMs - 60_000 > env.nowMs()
+    fun cached(fileId: String): PlayableMedia? = cache[fileId]?.takeIf(::isFresh)
+    fun remember(media: PlayableMedia) { cache[media.fileId] = media }
 
-    suspend fun resolve(track: SmTrack, filter: Long, lowest: Boolean = false): PlayableMedia {
-        val file = chooseFile(track, filter, lowest)
-            ?: throw EngineException.Protocol("no playable file for ${track.metadata.uri}")
-        cached(file.fileId)?.let { return it }
+    suspend fun resolve(track: SmTrack, file: ChosenFile): PlayableMedia =
+        cached(file.fileId) ?: fetch(track, file).also(::remember)
+
+    suspend fun fetch(track: SmTrack, file: ChosenFile): PlayableMedia {
         val (sr, st) = coroutineScope {
             val srDeferred = async {
                 EngineJson.decodeFromString(
@@ -47,9 +50,7 @@ internal class Resolver(
             srDeferred.await() to stDeferred.await()
         }
         if (sr.result != "CDN" || sr.cdnUrls.isEmpty()) throw EngineException.Protocol("storage-resolve ${sr.result} for ${file.fileId}")
-        val media = toMedia(track, file, sr, st, config, env.nowMs())
-        cache[file.fileId] = media
-        return media
+        return toMedia(track, file, sr, st, config, env.nowMs())
     }
 
     /** `track-playback/v1/media/{uri}`: a track's manifest outside any state machine. */

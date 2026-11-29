@@ -4,6 +4,10 @@ Each release on GitHub shows its section below. The app shows it too when it off
 
 ## Unreleased
 
+- **Native Spotify playback**: rapid Next taps can jump directly to their destination when the current queue is known.
+
+- **Native Spotify playback**: slow background preloading no longer blocks Next. Cold playback requests the header and first audio fragment together. Seeking reuses buffered startup audio and does not wait for an unrelated preload.
+
 - **Native Spotify playback**: fixes playback stopping on the last song of a list. The end-of-list event now carries the song so autoplay survives a device change, a Connect transfer no longer holds up the next command's acknowledgement (rapid Next taps no longer wait seconds per song), a device that takes playback without being picked here is undone so the music comes back to the phone, and a dropped dealer connection re-registers and resumes the song from where it stopped even when the app was marked paused.
 
 ## 1.0.10

@@ -245,9 +245,8 @@ class Media3DrmPlayer(
     private suspend fun loadNow(media: PlayableMedia, positionMs: Long, playWhenReady: Boolean, licence: LicenceChannel) {
         this.licence = licence
         val item = items.getOrPut(uriOf(media)) { CdnItem(media, http, log) }
-        if (item.prefetchJob == null && item.peekInit() == null) {
-            item.prefetchJob = scope.async { item.prefetch() }
-        }
+        // For a cold item, let the data source own the startup request. Starting a competing
+        // prefetch here can leave the loader stuck on a redundant request for the same bytes.
         ensureCertificate(licence)
         withContext(appDispatcher) { holdDrm() }
         withContext(appDispatcher) {

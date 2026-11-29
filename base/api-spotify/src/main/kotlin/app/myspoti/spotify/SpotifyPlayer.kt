@@ -2325,10 +2325,13 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             .onFailure { bridge.logger?.invoke("audio quality $level not set: ${it.message}") }
     }
 
+    /** Read only the page queue, without reconciling playback from the page's player state. */
+    suspend fun readQueue(): Queue? = queue(bridge.call("player.queue", quiet = true))
+
     /** Pulls the state once, e.g. right after the bridge is ready. */
     suspend fun refresh() {
         onState(playerState(bridge.call("player.state") as? JsonObject))
-        _queue.value = queue(bridge.call("player.queue"))
+        _queue.value = readQueue()
     }
 
     /**

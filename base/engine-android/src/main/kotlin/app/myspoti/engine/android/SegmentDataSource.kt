@@ -15,6 +15,7 @@ import app.myspoti.engine.HttpRequest
 import app.myspoti.engine.PlayableMedia
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.ConcurrentHashMap
@@ -41,8 +42,10 @@ internal class CdnItem(val media: PlayableMedia, private val http: Http, private
     /** File size from the seektable, or [C.LENGTH_UNSET] without one. */
     val length: Long = if (media.segments.isEmpty()) C.LENGTH_UNSET.toLong() else bounds.last()
 
-    /** Bytes fetched ahead by [prefetch], by chunk start; taken once by the data source. */
-    private val ready = ConcurrentHashMap<Long, ByteArray>()
+    // Keep the single bounded response, not separate copies. Init and in-fragment seeks can reuse it.
+    private val prefixEnd = if (length == C.LENGTH_UNSET.toLong()) 0L else bounds[minOf(2, bounds.lastIndex)]
+        .takeIf { it in 1L..MAX_PREFETCH_BYTES } ?: 0L
+    @Volatile private var readyPrefix: ByteArray? = null
     @Volatile var prefetchJob: Deferred<Unit>? = null
     @Volatile private var urlIndex = 0
 
@@ -60,21 +63,17 @@ internal class CdnItem(val media: PlayableMedia, private val http: Http, private
         return bounds[i] until bounds[i + 1]
     }
 
-    /** The init chunk and the first segment, for a switch that starts without a network round trip. */
+    /** The init chunk and first fragment, for a switch that needs no CDN round trip. */
     suspend fun prefetch() {
-        if (length == C.LENGTH_UNSET.toLong()) return
-        val end = bounds[minOf(2, bounds.lastIndex)]
-        if (ready.containsKey(0L)) return
-        val bytes = fetch(0L until end, prefetch = true)
-        for (i in 0 until minOf(2, bounds.size - 1)) {
-            val from = bounds[i].toInt()
-            val to = bounds[i + 1].toInt()
-            ready[bounds[i]] = bytes.copyOfRange(from, to)
-        }
+        if (prefixEnd == 0L || readyPrefix != null) return
+        val bytes = fetch(0L until prefixEnd, prefetch = true)
+        if (bytes.size.toLong() != prefixEnd) throw IOException("incorrect startup range size")
+        readyPrefix = bytes
     }
 
-    fun takeReady(start: Long): ByteArray? = ready.remove(start)
-    fun peekInit(): ByteArray? = ready[0L]
+    fun prefixAt(position: Long): ByteArray? = readyPrefix?.takeIf { position in 0L until it.size.toLong() }
+    fun mayPrefetch(position: Long) = position in 0L until prefixEnd
+    fun peekInit(): ByteArray? = readyPrefix?.let { it.copyOf(minOf(media.firstSegmentOffset, it.size.toLong()).toInt()) }
 
     /** One range from the CDN, trying the storage-resolve URLs in order from the last good one. */
     suspend fun fetch(range: LongRange, prefetch: Boolean = false): ByteArray {
@@ -151,6 +150,7 @@ internal class CdnItem(val media: PlayableMedia, private val http: Http, private
     fun bandwidthBps(): Long = fetchMs.get().takeIf { it > 0 }?.let { totalBytes.get() * 8_000 / it } ?: 0
 
     companion object {
+        private const val MAX_PREFETCH_BYTES = 1024L * 1024L
         private const val SLOW_HOST_MS = 5_000L
         private const val PENALTY_MS = 300_000L
         private const val RUST_TIMEOUT_MS = 4_000L
@@ -195,19 +195,25 @@ internal class SegmentDataSource(private val items: (Uri) -> CdnItem?) : BaseDat
     }
 
     private fun load(it: CdnItem) {
-        val chunk = it.chunkAt(position)
-        if (position == chunk.first) {
-            // A preload still running is awaited rather than fetched twice.
-            it.prefetchJob?.let { job -> if (job.isActive) runCatching { runBlocking { job.await() } } }
-            it.takeReady(chunk.first)?.let { bytes -> buffer = bytes; bufferAt = 0; return }
-        }
-        val last = if (remaining == Long.MAX_VALUE) chunk.last else minOf(chunk.last, position + remaining - 1)
-        buffer = try {
-            runBlocking { it.fetch(position..last) }
+        try {
+            if (position == 0L && it.mayPrefetch(position) && it.prefetchJob == null && it.prefixAt(position) == null) {
+                // Let the foreground loader own a cold startup instead of racing itself.
+                runBlocking { it.prefetch() }
+            } else if (it.mayPrefetch(position) && it.prefixAt(position) == null) {
+                // Do not inherit the entire deadline of a speculative combined fetch. A seek past
+                // its range is never related to it, and a cold startup can fetch the small init alone.
+                it.prefetchJob?.let { job -> if (job.isActive) runBlocking {
+                    withTimeoutOrNull(PREFETCH_HANDOFF_MS) { job.join() }
+                } }
+            }
+            it.prefixAt(position)?.let { bytes -> buffer = bytes; bufferAt = position.toInt(); return }
+            val chunk = it.chunkAt(position)
+            val last = if (remaining == Long.MAX_VALUE) chunk.last else minOf(chunk.last, position + remaining - 1)
+            buffer = runBlocking { it.fetch(position..last) }
+            bufferAt = 0
         } catch (e: InterruptedException) {
             throw InterruptedIOException("cdn fetch interrupted")
         }
-        bufferAt = 0
         if (buffer.isEmpty()) throw IOException("empty CDN answer at $position")
     }
 
@@ -241,6 +247,10 @@ internal class SegmentDataSource(private val items: (Uri) -> CdnItem?) : BaseDat
 
     class Factory(private val items: (Uri) -> CdnItem?) : DataSource.Factory {
         override fun createDataSource(): DataSource = SegmentDataSource(items)
+    }
+
+    private companion object {
+        const val PREFETCH_HANDOFF_MS = 150L
     }
 }
 

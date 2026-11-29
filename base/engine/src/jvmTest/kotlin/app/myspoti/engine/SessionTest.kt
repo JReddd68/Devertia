@@ -62,7 +62,8 @@ class SessionTest {
         assertEquals("153889", started.str("sub_state", "duration"))
         // The answer of the first PUT is the machine the next one refers to.
         assertEquals("ChTresponse1", started.str("state_ref", "state_machine_id"))
-        // Next track preloaded once playing.
+        // Next track preloaded once playing, independently of the reporting coroutine.
+        runCurrent()
         assertEquals("preload ${rig.trackUriOf(rig.advanceOf(2))}", rig.player.calls[1])
 
         rig.playFor(1_000, 29_500)
@@ -113,6 +114,7 @@ class SessionTest {
         rig.engine.handlePlayerEvent(PlayerEvent.Loaded(150_274))
         rig.engine.handlePlayerEvent(PlayerEvent.Playing(120_752))
         rig.playFor(120_752, 150_062)
+        runCurrent() // Let the independent media lookahead run before capturing the wire order at end.
         val before = rig.http.requests.size
         rig.engine.handlePlayerEvent(PlayerEvent.Ended(150_274))
 
@@ -326,6 +328,82 @@ class SessionTest {
         assertEquals(resolves, rig.http.count("/storage-resolve/"))
         assertSame(rig.player.preloaded.single(), rig.player.loaded)
         assertTrue(rig.player.calls.last().startsWith("load ${rig.trackUriOf(skipTo)} @0"))
+    }
+
+    @Test
+    fun next_is_sent_while_speculative_media_resolution_is_waiting() = runTest {
+        val rig = Rig(backgroundScope)
+        rig.start()
+        rig.engine.handleDealerFrame(rig.replaceState(2, paused = false, seekTo = 0))
+        rig.engine.handlePlayerEvent(PlayerEvent.Playing(0))
+        val gate = CompletableDeferred<Unit>()
+        rig.http.requestGates["/storage-resolve/"] = gate
+        val progress = launch { rig.playFor(0, 1_000) }
+        runCurrent()
+        assertEquals(2, rig.http.count("/storage-resolve/"), "lookahead must be waiting on the server")
+        val command = launch { rig.engine.skipNext() }
+        runCurrent()
+        try {
+            assertEquals(1, rig.http.count("/player/command/"), "lookahead must not block Next")
+        } finally {
+            gate.complete(Unit)
+        }
+        command.join()
+        progress.join()
+        val skipTo = rig.states[2].jsonObject["transitions"]!!.jsonObject["skip_next"]!!.jsonObject["state_index"]!!.jsonPrimitive.content.toInt()
+        rig.engine.handleDealerFrame(rig.replaceState(skipTo, paused = false))
+        assertEquals(rig.trackUriOf(skipTo), rig.player.loaded?.trackUri)
+    }
+
+    @Test
+    fun ten_next_steps_send_one_targeted_command_and_load_only_the_final_track() = runTest {
+        val rig = playing(this)
+        val queue = (1..10).map { NativeEngine.QueueEntry("spotify:track:test$it", "queue-$it") }
+            .toMutableList().also { it[9] = NativeEngine.QueueEntry(rig.trackUriOf(6), "final-uid") }
+        val snapshot = NativeEngine.ForwardQueue(NativeEngine.QueueEntry(rig.trackUriOf(2), rig.states[2].jsonObject["track_uid"]?.jsonPrimitive?.content), queue)
+        assertTrue(rig.engine.jumpForward(10) { snapshot })
+        val command = rig.http.requests.single { "/player/command/" in it.url }.let(rig.http::json)
+        assertEquals("skip_next", command.str("command", "endpoint"))
+        assertEquals(rig.trackUriOf(6), command.str("command", "track", "uri"))
+        assertEquals("final-uid", command.str("command", "track", "uid"))
+        rig.engine.handleDealerFrame(rig.replaceState(6, paused = false))
+        assertEquals(2, rig.player.calls.count { it.startsWith("load ") })
+        assertEquals(rig.trackUriOf(6), rig.player.loaded?.trackUri)
+    }
+
+    @Test
+    fun burst_counts_from_native_track_when_page_queue_is_one_track_behind() = runTest {
+        val rig = playing(this)
+        val pageCurrent = NativeEngine.QueueEntry("spotify:track:previous", "previous-uid")
+        val nativeCurrent = NativeEngine.QueueEntry(rig.trackUriOf(2), "page-current-uid")
+        val next = NativeEngine.QueueEntry(rig.trackUriOf(6), "page-next-uid")
+        val target = NativeEngine.QueueEntry("spotify:track:destination", "destination-uid")
+        assertTrue(rig.engine.jumpForward(2) { NativeEngine.ForwardQueue(pageCurrent, listOf(nativeCurrent, next, target)) })
+        val command = rig.http.requests.single { "/player/command/" in it.url }.let(rig.http::json)
+        assertEquals(target.uri, command.str("command", "track", "uri"))
+    }
+
+    @Test
+    fun burst_accepts_a_different_queue_uid_only_if_native_next_agrees() = runTest {
+        val rig = playing(this)
+        val current = NativeEngine.QueueEntry(rig.trackUriOf(2), "web-uid")
+        val next = NativeEngine.QueueEntry(rig.trackUriOf(6), "next-uid")
+        val target = NativeEngine.QueueEntry("spotify:track:destination", "destination-uid")
+        assertFalse(rig.engine.jumpForward(2) { NativeEngine.ForwardQueue(current, listOf(target, next)) })
+        assertTrue(rig.engine.jumpForward(2) { NativeEngine.ForwardQueue(current, listOf(next, target)) })
+        val command = rig.http.requests.single { "/player/command/" in it.url }.let(rig.http::json)
+        assertEquals(target.uri, command.str("command", "track", "uri"))
+    }
+
+    @Test
+    fun burst_does_not_jump_from_a_stale_queue_or_to_an_ambiguous_entry() = runTest {
+        val rig = playing(this)
+        val current = NativeEngine.QueueEntry(rig.trackUriOf(2), rig.states[2].jsonObject["track_uid"]?.jsonPrimitive?.content)
+        val target = NativeEngine.QueueEntry(rig.trackUriOf(6), null)
+        assertFalse(rig.engine.jumpForward(2) { NativeEngine.ForwardQueue(target, listOf(current, target)) })
+        assertFalse(rig.engine.jumpForward(2) { NativeEngine.ForwardQueue(current, listOf(target, target)) })
+        assertFalse(rig.engine.jumpForward(3) { NativeEngine.ForwardQueue(current, listOf(target)) })
+        assertEquals(0, rig.http.count("/player/command/"))
     }
 
     @Test
@@ -784,6 +862,7 @@ class SessionTest {
         rig.engine.handleDealerFrame(rig.replaceState(2, paused = false, seekTo = 0))
         rig.engine.handlePlayerEvent(PlayerEvent.Playing(0))
         rig.playFor(0, 10_000)
+        scope.testScheduler.runCurrent()
         return rig
     }
 }

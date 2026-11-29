@@ -39,9 +39,9 @@ fn fetch(url: &str, headers: &str, start: u64, end: u64) -> Result<Vec<u8>, Stri
         h.insert(HeaderName::from_bytes(name.as_bytes()).map_err(|e| e.to_string())?, HeaderValue::from_str(&value).map_err(|e| e.to_string())?);
     }
     h.insert(RANGE, HeaderValue::from_str(&format!("bytes={start}-{end}")).map_err(|e| e.to_string())?);
-    let response = client.get(parsed).headers(h).send().map_err(|e| format!("CDN transport: {e}"))?;
+    let response = client.get(parsed).headers(h).send().map_err(|e| format!("CDN transport: {}", e.without_url()))?;
     let status = response.status().as_u16();
-    let bytes = response.bytes().map_err(|e| e.to_string())?.to_vec();
+    let bytes = response.bytes().map_err(|e| e.without_url().to_string())?.to_vec();
     response_bytes(status, bytes, start, end)
 }
 
@@ -70,6 +70,14 @@ pub extern "system" fn Java_app_myspoti_engine_android_RustAudioTransport_fetchN
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn connection_failure_does_not_disclose_a_signed_url() {
+        let result = fetch("https://127.0.0.1:0/audio?signature=test-private-cdn-signature", "{}", 0, 1);
+        let error = result.unwrap_err();
+        assert!(!error.contains("test-private-cdn-signature"), "transport leaked a signed URL");
+    }
+
     #[test]
     fn partial_content_must_have_the_requested_length() {
         assert_eq!(response_bytes(206, vec![1,2,3], 10, 12).unwrap(), vec![1,2,3]);
