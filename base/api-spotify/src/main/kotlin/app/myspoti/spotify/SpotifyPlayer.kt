@@ -2052,7 +2052,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             val now = lastTrackState?.item?.uri
             if (now != null && now == i.from) {
                 bridge.logger?.invoke("skip lost by the page: playing ${i.item.name}")
-                runCatching { playIntent() }
+                runCatching { replaySkip() }
             }
         }
     }
@@ -2092,10 +2092,11 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
 
     /** Plays the song the skip pointed at: the held intent, or the song after the last one shown. */
     private suspend fun replaySkip() {
-        if (liveIntent() != null) { playIntent(); return }
-        val base = lastWithSong() ?: return
-        val target = base.next?.takeIf { it.kind == ItemKind.TRACK || it.kind == ItemKind.EPISODE } ?: return
-        val ctx = base.contextUri
+        val pending = liveIntent()
+        val base = lastWithSong()
+        // Submit one play; the watchdog owns the wait and the subsequent reload.
+        val target = pending?.item ?: base?.next?.takeIf { it.kind == ItemKind.TRACK || it.kind == ItemKind.EPISODE } ?: return
+        val ctx = if (pending != null) pending.context else base?.contextUri
         if (ctx != null) playNow(ctx, trackUri = target.uri, order = lastOrder?.takeIf { it.first == ctx }?.second, origin = "skip watchdog")
         else playNow(target.uri, origin = "skip watchdog")
     }
