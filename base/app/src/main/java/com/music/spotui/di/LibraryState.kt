@@ -26,3 +26,14 @@ fun trackSaved(trackId: String, known: Set<String>): Boolean {
     val uri = "spotify:track:$trackId"
     return SongPlayer.library[uri] ?: (uri in known)
 }
+
+@Composable
+fun rememberTrackSaved(song: com.music.spotui.data.entity.SongsModel): Boolean {
+    val uri = song.url.removePrefix("catalog:")
+    return if (uri.startsWith("ytmusic:track:")) rememberSaved(uri) else rememberTrackSaved(song.spotifyTrackId)
+}
+
+fun trackSaved(song: com.music.spotui.data.entity.SongsModel, known: Set<String>): Boolean {
+    val uri = song.url.removePrefix("catalog:")
+    return if (uri.startsWith("ytmusic:track:")) SongPlayer.library[uri] ?: (uri in known) else trackSaved(song.spotifyTrackId, known)
+}

@@ -1652,16 +1652,18 @@ fun nowPlayingSong(playerViewModel: PlayerViewModel): SongsModel {
     val np = SongPlayer.nowPlaying.value
     val songId = playerViewModel.currentSongId.value
     val known = playerViewModel.queue.value.firstOrNull { it.id == songId }
+        ?: SongPlayer.engineQueue.value.current?.takeIf { it.url.removePrefix("catalog:") == np.uri }
     return SongsModel(
         id = songId,
         title = playerViewModel.currentSongTitle.value,
         album = known?.album?.ifBlank { null } ?: playerViewModel.currentSongAlbum.value,
         singer = playerViewModel.currentSongSinger.value,
         coverUri = playerViewModel.currentSongCoverUri.value,
-        url = known?.url.orEmpty(),
+        url = known?.url?.ifBlank { null } ?: np.uri.let { if (it.startsWith("ytmusic:")) "catalog:$it" else it.removePrefix("spotify:") },
         spotifyTrackId = SongPlayer.currentTrackId,
         explicit = np.explicit,
-        albumId = np.albumUri.substringAfterLast(":", "").ifBlank { known?.albumId.orEmpty() },
+        albumId = if (np.albumUri.startsWith("ytmusic:")) np.albumUri else np.albumUri.substringAfterLast(":", "").ifBlank { known?.albumId.orEmpty() },
+        artistIds = known?.artistIds.orEmpty(),
     )
 }
 

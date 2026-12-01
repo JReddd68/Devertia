@@ -9,6 +9,7 @@ import org.json.JSONObject
 private const val PREF = "LibraryCache"
 
 fun cacheLibraryEntries(context: Context, entries: List<LibraryEntry>) {
+    if (AccountProviderPref.id != "spotify") return
     val json = JSONArray().apply {
         entries.forEach { e ->
             put(JSONObject().apply {
@@ -21,6 +22,7 @@ fun cacheLibraryEntries(context: Context, entries: List<LibraryEntry>) {
                 put("folderUri", e.folderUri)
                 put("childCount", e.childCount)
                 put("ownerUri", e.ownerUri)
+                put("uri", e.uri)
             })
         }
     }.toString()
@@ -29,6 +31,7 @@ fun cacheLibraryEntries(context: Context, entries: List<LibraryEntry>) {
 }
 
 fun getCachedLibraryEntries(context: Context): List<LibraryEntry> = runCatching {
+    if (AccountProviderPref.id != "spotify") return emptyList()
     val raw = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         .getString("entries", null) ?: return emptyList()
     val arr = JSONArray(raw)
@@ -44,12 +47,14 @@ fun getCachedLibraryEntries(context: Context): List<LibraryEntry> = runCatching 
                 folderUri = o.optString("folderUri", ""),
                 childCount = o.optInt("childCount", 0),
                 ownerUri = o.optString("ownerUri", ""),
+                uri = o.optString("uri", ""),
             )
         }
     }
 }.getOrDefault(emptyList())
 
 fun cacheFollowedArtists(context: Context, artists: List<ArtistsModel>) {
+    if (AccountProviderPref.id != "spotify") return
     val json = JSONArray().apply {
         artists.forEach { a ->
             put(JSONObject().apply {
@@ -64,6 +69,7 @@ fun cacheFollowedArtists(context: Context, artists: List<ArtistsModel>) {
 }
 
 fun getCachedFollowedArtists(context: Context): List<ArtistsModel> = runCatching {
+    if (AccountProviderPref.id != "spotify") return emptyList()
     val raw = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         .getString("followedArtists", null) ?: return emptyList()
     val arr = JSONArray(raw)

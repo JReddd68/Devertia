@@ -47,6 +47,7 @@ import com.music.spotui.ui.theme.AppAccent
 import com.music.spotui.ui.theme.AppMuted
 import com.music.spotui.ui.theme.AppText
 import com.music.spotui.ui.theme.tone
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -68,14 +69,14 @@ object RecProviderPrefs {
     private const val KEY_PLAYLIST = "playlist_provider"
 
     fun queue(context: Context): RecProvider =
-        RecProvider.of(context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_QUEUE, null))
+        if (YtmRuntime.chosen) RecProvider.YTMUSIC else RecProvider.of(context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_QUEUE, null))
 
     fun setQueue(context: Context, provider: RecProvider) {
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_QUEUE, provider.key).apply()
     }
 
     fun playlist(context: Context): RecProvider =
-        RecProvider.of(context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_PLAYLIST, null))
+        if (YtmRuntime.chosen) RecProvider.YTMUSIC else RecProvider.of(context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_PLAYLIST, null))
 
     fun setPlaylist(context: Context, provider: RecProvider) {
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_PLAYLIST, provider.key).apply()
@@ -172,6 +173,9 @@ internal object QueueDiscovery {
         provider: RecProvider,
         limit: Int = 20,
     ): List<Track> = coroutineScope {
+        if (YtmRuntime.chosen) return@coroutineScope try {
+            withContext(Dispatchers.IO) { YtmRuntime.account.metadata.tracks(query, limit = limit).items }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
         when (provider) {
             RecProvider.SPOTIFY -> searchSpotifyTracks(query, limit)
             RecProvider.YTMUSIC -> searchYtmAsSpotifyTracks(query, limit).ifEmpty { searchSpotifyTracks(query, limit) }
@@ -209,6 +213,11 @@ internal object QueueDiscovery {
         }
         val query = buildQuery(mood, dominantArtists(allSingers))
         val tracks = recommendTracks(query, provider, limit = 20)
+        if (YtmRuntime.chosen) {
+            val seen = existing + q.current?.url.orEmpty().removePrefix("catalog:")
+            val fresh = tracks.filter { it.uri.startsWith("ytmusic:track:") && it.uri !in seen }.distinctBy { it.uri }.take(8)
+            return withContext(Dispatchers.Main) { com.music.spotui.di.YtmWebPlayback.enqueue(fresh.map(Graph.api::songOf), false) }
+        }
         val fresh = selectFreshUris(tracks.map { it.uri }, existing, limit = 8)
         if (fresh.isEmpty()) return 0
         runCatching {
@@ -221,6 +230,26 @@ internal object QueueDiscovery {
         context: Context,
         provider: RecProvider = RecProviderPrefs.queue(context),
     ): Boolean {
+        if (YtmRuntime.chosen) {
+            return try {
+                val seed = SongPlayer.nowPlaying.value.uri
+                val api = app.myspoti.ytmusic.YtmQueueRecommendations(YtmRuntime.account.api)
+                val all = api.load(seed)
+                val filter = all.filters.filterNot { it.selected }.randomOrNull()
+                val page = if (filter != null) api.load(seed, filter) else all
+                if (SongPlayer.nowPlaying.value.uri != seed) return false
+                val songs = page.tracks.filter { it.uri != seed }.shuffled().map(Graph.api::songOf)
+                if (songs.isEmpty()) return false
+                withContext(Dispatchers.Main) {
+                    com.music.spotui.di.YtmWebPlayback.start(songs.first().url, songs, contextName = filter?.title.orEmpty())
+                }
+                true
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) {
+                withContext(Dispatchers.Main) { Toast.makeText(context, R.string.ytm_queue_filters_error, Toast.LENGTH_SHORT).show() }
+                false
+            }
+        }
         val mood = QueueMood.entries.random()
         val q = SongPlayer.engineQueue.value
         val allSingers = buildList {
@@ -265,8 +294,8 @@ fun RecProviderChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RecProvider.entries.forEach { p ->
-            val active = p == selected
+        (if (YtmRuntime.chosen) listOf(RecProvider.YTMUSIC) else RecProvider.entries).forEach { p ->
+            val active = p == selected || YtmRuntime.chosen
             val bg = when {
                 active && immersive -> Color.White
                 active -> AppAccent
@@ -442,4 +471,21 @@ fun SaveQueueDialog(
             }
         },
     )
+}
+
+/** A queue item keeps its account identity when saving the queue as a playlist. */
+internal fun queueSaveKey(song: com.music.spotui.data.entity.SongsModel): String =
+    if (song.url.removePrefix("catalog:").startsWith("ytmusic:track:")) song.url.removePrefix("catalog:") else song.spotifyTrackId
+
+internal fun saveQueuePlaylist(context: Context, name: String, ids: List<String>) {
+    if (YtmRuntime.chosen) MyspotiRuntime.scope.launch {
+        val ok = try { YtmRuntime.account.actions.createPlaylist(name, ids); true }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { false }
+        withContext(Dispatchers.Main) {
+            Toast.makeText(context, context.getString(if (ok) R.string.save_queue_saved else R.string.save_queue_failed, name), Toast.LENGTH_SHORT).show()
+        }
+    } else com.music.spotui.data.api.SpotifySync.createPlaylistWithTracks(context, name, ids) { ok ->
+        Toast.makeText(context, context.getString(if (ok) R.string.save_queue_saved else R.string.save_queue_failed, name), Toast.LENGTH_SHORT).show()
+    }
 }

@@ -77,6 +77,15 @@ fun MyNavHost(
         page(Routes.Home.route){
             if (isImmersive()) com.music.spotui.ui.immersive.screens.ImmersiveHomeScreen(navHostController) else HomeScreen(navHostController)
         }
+        page("ytmbrowse/{id}?params={params}&title={title}", arguments = listOf(
+            androidx.navigation.navArgument("id") { type = androidx.navigation.NavType.StringType },
+            androidx.navigation.navArgument("params") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+            androidx.navigation.navArgument("title") { type = androidx.navigation.NavType.StringType; defaultValue = "" },
+        )) { entry ->
+            com.music.spotui.ui.immersive.screens.YtmBrowseScreen(navHostController,
+                entry.arguments?.getString("id").orEmpty(), entry.arguments?.getString("params"),
+                entry.arguments?.getString("title").orEmpty())
+        }
         page(Routes.Search.route){
             if (isImmersive()) com.music.spotui.ui.immersive.screens.ImmersiveSearchScreen(navHostController) else SearchScreen(navHostController)
         }

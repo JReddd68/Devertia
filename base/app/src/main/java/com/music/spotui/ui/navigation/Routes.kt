@@ -108,3 +108,7 @@ fun albumRoute(name: String, artist: String = "", id: String = ""): String =
  */
 fun androidx.navigation.NavController.navigateSingleTop(route: String) =
     navigate(route) { launchSingleTop = true }
+
+/** A YTM shelf's own browse target, including the opaque params returned by the service. */
+fun ytmBrowseRoute(id: String, params: String?, title: String): String =
+    "ytmbrowse/${android.net.Uri.encode(id)}?params=${android.net.Uri.encode(params.orEmpty())}&title=${android.net.Uri.encode(title)}"

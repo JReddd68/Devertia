@@ -84,6 +84,10 @@ fun ImmersiveSongOptionsSheet(
     /** The player's lyrics panel is open: the translation row works on the lyrics it shows. */
     lyricsOpen: Boolean = false,
 ) {
+    if (song.url.removePrefix("catalog:").startsWith("ytmusic:track:")) {
+        com.music.spotui.ui.components.YtmSongMenu(song, navController, onDismiss, nowPlaying, onOpenQueue, currentPlaylistId)
+        return
+    }
     val playerViewModel: com.music.spotui.ui.viewmodel.PlayerViewModel =
         androidx.lifecycle.viewmodel.compose.viewModel()
     val liked = com.music.spotui.di.rememberTrackSaved(song.spotifyTrackId)

@@ -10,6 +10,11 @@ import com.music.spotui.data.entity.LibraryEntry
 enum class LibraryChip { ALL, PLAYLISTS, BY_ME, ARTISTS, ALBUMS, PODCASTS, SONGS }
 
 object LibraryChips {
+    /** Filters backed by the selected account's implemented library reads. */
+    fun supported(chip: LibraryChip, youtubeMusic: Boolean, podcasts: Boolean): Boolean =
+        if (youtubeMusic) chip in setOf(LibraryChip.ALL, LibraryChip.PLAYLISTS, LibraryChip.SONGS)
+        else chip != LibraryChip.PODCASTS || podcasts
+
     /**
      * [songIds]: the library ids of the rows that hold songs rather than a playlist (Liked Songs,
      * Local Files, Downloaded). Folders count as playlists, as they sit among them in Spotify.

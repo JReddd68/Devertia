@@ -162,7 +162,11 @@ fun LibraryCreateSheet(navController: NavController, onDismiss: () -> Unit, onLi
         "playlist" -> NameDialog(stringResource(R.string.create_playlist_content_description), context.getString(R.string.my_playlist),
             stringResource(R.string.create_playlist_create_button), onDismiss = onDismiss) { name ->
             // The row shows in the library at once; SpotifySync takes it back if Spotify refuses.
-            SpotifySync.createPlaylistWithTrack(context, name, "")
+            if (com.music.spotui.di.YtmRuntime.chosen) app.myspoti.host.android.MyspotiRuntime.scope.launch {
+                try { com.music.spotui.di.YtmRuntime.account.actions.createPlaylist(name); onLibraryChanged() }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { Toast.makeText(context, R.string.playlist_change_refused, Toast.LENGTH_SHORT).show() }
+            } else SpotifySync.createPlaylistWithTrack(context, name, "")
             onDismiss()
         }
         "folder" -> NameDialog(stringResource(R.string.create_menu_item_folder_title), context.getString(R.string.create_folder_name_suggested_folder_name),
@@ -180,8 +184,10 @@ fun LibraryCreateSheet(navController: NavController, onDismiss: () -> Unit, onLi
         else -> com.music.spotui.ui.components.LookSheet(onDismissRequest = onDismiss, containerColor = SheetColor) {
             Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
                 SheetRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.assisted_curation_search_playlist)) { asking = "playlist" }
-                SheetRow(Icons.Outlined.Group, stringResource(R.string.blend_title), stringResource(R.string.blend_detail)) { asking = "blend" }
-                SheetRow(Icons.Outlined.CreateNewFolder, stringResource(R.string.create_menu_item_folder_title)) { asking = "folder" }
+                if (!com.music.spotui.di.YtmRuntime.chosen) {
+                    SheetRow(Icons.Outlined.Group, stringResource(R.string.blend_title), stringResource(R.string.blend_detail)) { asking = "blend" }
+                    SheetRow(Icons.Outlined.CreateNewFolder, stringResource(R.string.create_menu_item_folder_title)) { asking = "folder" }
+                }
                 SheetRow(Icons.Outlined.PhoneAndroid, stringResource(R.string.local_playlist_new), stringResource(R.string.local_add_note)) { asking = "local" }
             }
         }
@@ -604,6 +610,10 @@ internal fun removable(entry: LibraryEntry, me: String? = com.music.spotui.data.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryItemSheet(entry: LibraryEntry, onDismiss: () -> Unit, onChanged: () -> Unit) {
+    if (entry.uri.startsWith("ytmusic:")) {
+        com.music.spotui.ui.components.YtmItemMenu(entry, onDismiss, onChanged)
+        return
+    }
     val context = LocalContext.current
     var moving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -645,10 +655,10 @@ fun LibraryItemSheet(entry: LibraryEntry, onDismiss: () -> Unit, onChanged: () -
                         com.music.spotui.di.CollectionQueue.queue(entry.uri, next = false); onDismiss()
                     }
                 }
-                SheetRow(Icons.Outlined.PushPin, stringResource(if (entry.pinned) R.string.library_unpin else R.string.library_pin)) {
+                if (entry.uri.startsWith("spotify:")) SheetRow(Icons.Outlined.PushPin, stringResource(if (entry.pinned) R.string.library_unpin else R.string.library_pin)) {
                     act(LibraryEdits.Pin(entry.uri, !entry.pinned)) { if (entry.pinned) api.library.unpin(entry.uri) else api.library.pin(entry.uri) }
                 }
-                if (entry.isPlaylist || entry.isFolder) SheetRow(Icons.Outlined.DriveFileMove, stringResource(R.string.library_move_to_folder)) { moving = true }
+                if (entry.uri.startsWith("spotify:") && (entry.isPlaylist || entry.isFolder)) SheetRow(Icons.Outlined.DriveFileMove, stringResource(R.string.library_move_to_folder)) { moving = true }
                 // A saved playlist or album: all its songs into another playlist of yours.
                 if (entry.uri.startsWith("spotify:playlist:") || entry.uri.startsWith("spotify:album:"))
                     SheetRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_add_to_playlist)) { merging = true }

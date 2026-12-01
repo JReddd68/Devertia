@@ -52,6 +52,8 @@ object CollectionQueue {
         val api = Graph.api
         val id = uri.substringAfterLast(':')
         val flow = when {
+            uri.startsWith("ytmusic:playlist:") -> api.getPlaylistPage(uri)
+            uri.startsWith("ytmusic:album:") -> api.getAlbumPage(uri)
             uri.startsWith("spotify:album:") -> api.getAlbumPage(id)
             uri == "spotify:collection:tracks" -> api.getLikedPage()
             uri.startsWith("spotify:playlist:") -> api.getPlaylistPage(id)

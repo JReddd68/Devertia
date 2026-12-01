@@ -23,7 +23,7 @@ import app.myspoti.ytmusic.YtmParse.Item
 import kotlinx.serialization.json.JsonObject
 
 /** The account's library on YouTube Music, read on the user's session ([api]): Liked music, its playlists, its history. */
-class YtmLibrary(private val api: InnerTube, private val maxPages: Int = 20) : AccountLibrary {
+class YtmLibrary(private val api: InnerTube, private val maxPages: Int = 20, private val home: YtmHome? = null) : AccountLibrary {
     override val provider: String get() = Ytm.PROVIDER
 
     /** The songs of a browse page and of its next pages, until [needed] are there (or the list ends). */
@@ -31,9 +31,12 @@ class YtmLibrary(private val api: InnerTube, private val maxPages: Int = 20) : A
         val out = ArrayList<Track>()
         var answer: JsonObject = api.browse(browseId)
         var pages = 1
+        val tokens = mutableSetOf<String>()
+        val entries = mutableSetOf<String>()
         while (true) {
-            out += YtmParse.rows(answer).filterIsInstance<Item.Song>().map { it.track }
-            val token = YtmParse.continuation(answer)
+            val slice = YtmParse.playlistSlice(answer)
+            out += slice.tracks.filter { entries.add(it.uid?.takeIf(String::isNotBlank) ?: it.uri) }
+            val token = slice.continuation?.takeIf(tokens::add)
             if (token == null || out.size >= needed || pages >= maxPages) return out to (token != null)
             answer = api.browseMore(token)
             pages++
@@ -49,8 +52,29 @@ class YtmLibrary(private val api: InnerTube, private val maxPages: Int = 20) : A
 
     override suspend fun likedTracks(offset: Int, limit: Int): Page<Track> = page(LIKED_MUSIC, offset, limit)
 
-    override suspend fun playlists(): List<Playlist> =
-        YtmParse.cards(api.browse(LIKED_PLAYLISTS)).filterIsInstance<Item.PlaylistItem>().map { it.playlist }
+    override suspend fun playlists(): List<Playlist> {
+        val answer = api.browse(LIKED_PLAYLISTS)
+        home?.remember(answer)
+        return YtmParse.cards(answer).filterIsInstance<Item.PlaylistItem>().map { it.playlist }
+    }
+
+    /** One browse/continuation walk: publish each page without refetching all earlier pages. */
+    suspend fun playlistPages(uri: Uri, accept: suspend (JsonObject, List<Track>, Boolean) -> Unit) {
+        val first = api.browse("VL" + idOf(uri, "playlist"))
+        var answer = first
+        val out = LinkedHashMap<String, Track>()
+        val tokens = mutableSetOf<String>()
+        var pages = 0
+        while (true) {
+            val slice = YtmParse.playlistSlice(answer)
+            slice.tracks.forEach { out.putIfAbsent(it.uid?.takeIf(String::isNotBlank) ?: it.uri, it) }
+            val next = slice.continuation
+            val more = next != null && tokens.add(next) && ++pages < maxPages
+            accept(first, out.values.toList(), !more)
+            if (!more) return
+            answer = api.browseMore(next!!)
+        }
+    }
 
     override suspend fun playlistTracks(uri: Uri, offset: Int, limit: Int): Page<Track> = page("VL" + idOf(uri, "playlist"), offset, limit)
 

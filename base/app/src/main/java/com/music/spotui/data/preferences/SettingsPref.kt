@@ -123,6 +123,17 @@ object AutoplayPref {
     }
 }
 
+/** YTM's optional radio after a playlist, independent of single-track radio. */
+object YtmPlaylistAutoplayPref {
+    private const val KEY = "ytm_continue_after_playlist"
+    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, false))
+        private set
+    fun set(c: Context, value: Boolean) {
+        on = value
+        prefs(c).edit().putBoolean(KEY, value).apply()
+    }
+}
+
 /**
  * "Myspoti shuffle" (on by default: Spotify's replayed songs before the end of the list, reported): with shuffle on, a list plays every one of its songs once, in
  * an order Myspoti draws, before it starts over, instead of Spotify's shuffle (see

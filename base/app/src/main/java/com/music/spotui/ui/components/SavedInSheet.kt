@@ -82,6 +82,11 @@ fun SavedInSheet(
     onDismiss: () -> Unit,
     onLikedChanged: (Boolean) -> Unit = {},
 ) {
+    if (song.url.removePrefix("catalog:").startsWith("ytmusic:track:")) {
+        YtmPlaylistPicker(song, onDismiss)
+        return
+    }
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val liked = com.music.spotui.di.rememberTrackSaved(song.spotifyTrackId)
     var playlists by remember { mutableStateOf<List<com.music.spotui.data.api.EditablePlaylist>?>(null) }

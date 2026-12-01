@@ -1,7 +1,7 @@
 package com.music.spotui.data.entity
 
 /**
- * Personalized Spotify home feed (the `home` GQL operation): a greeting plus an
+ * The selected music account's personalized home feed: a greeting plus an
  * ordered list of titled sections ("Your top mixes", "Jump back in", "Your
  * favorite artists", …), each holding albums / artists / playlists.
  */
@@ -9,6 +9,11 @@ package com.music.spotui.data.entity
 data class HomeFeedModel(
     val greeting: String = "",
     val sections: List<HomeSection> = emptyList(),
+    val provider: String = "spotify",
+    val facets: List<HomeFacet> = emptyList(),
+    val continuation: String? = null,
+    val accountName: String = "",
+    val accountImage: String = "",
 )
 
 /**
@@ -33,6 +38,11 @@ object HomeSubChips {
 data class HomeSection(
     val title: String,
     val items: List<HomeItem>,
+    val speedDial: Boolean = false,
+    val pinnedUris: Set<String> = emptySet(),
+    val browseId: String? = null,
+    val browseParams: String? = null,
+    val subtitle: String = "",
 )
 
 /**
@@ -64,7 +74,8 @@ fun List<HomeSection>.withoutDj(): List<HomeSection> =
  * when the feed leads with a titled section (Liked Songs was then missing from Home, reported). The
  * podcasts and audiobooks chips keep none of it; nothing while the feed has nothing yet.
  */
-fun homeShortcuts(grid: List<HomeItem>?, feedEmpty: Boolean, facet: String, likedName: String): List<HomeItem>? = when {
+fun homeShortcuts(grid: List<HomeItem>?, feedEmpty: Boolean, facet: String, likedName: String, includeLiked: Boolean = true): List<HomeItem>? = when {
+    !includeLiked -> grid?.takeIf { it.isNotEmpty() }
     grid != null -> grid.withLikedFirst(likedName)
     feedEmpty || (facet.isNotEmpty() && !facet.startsWith("music")) -> null
     else -> emptyList<HomeItem>().withLikedFirst(likedName)
@@ -89,6 +100,12 @@ private const val DJ_PLAYLIST_ID = "37i9dQZF1EYkqdzj48dyYq"
 
 @kotlinx.serialization.Serializable
 sealed class HomeItem {
+    @kotlinx.serialization.Serializable
+    data class Song(val song: SongsModel) : HomeItem() {
+        override val name: String get() = song.title
+        override val imageUrl: String get() = song.coverUri
+    }
+
     abstract val name: String
     abstract val imageUrl: String
 
@@ -127,3 +144,22 @@ sealed class HomeItem {
         val id: String = "",
     ) : HomeItem()
 }
+
+/** The provider URI behind a Home card, shared by pin badges and card identity. */
+fun HomeItem.providerUri(): String = when (this) {
+    is HomeItem.Song -> song.url.removePrefix("catalog:")
+    is HomeItem.Album -> if (id.contains(':')) id else "spotify:album:$id"
+    is HomeItem.Artist -> if (id.contains(':')) id else "spotify:artist:$id"
+    is HomeItem.Playlist -> if (id.contains(':')) id else "spotify:playlist:$id"
+    is HomeItem.Show -> uri.ifBlank { "spotify:show:$id" }
+}
+
+@kotlinx.serialization.Serializable
+data class HomeFacet(val id: String, val label: String, val selected: Boolean = false)
+
+/** Append a server page without changing existing shelves or deduplicating across shelves. */
+fun HomeFeedModel.appendPage(page: HomeFeedModel, consumed: Set<String> = emptySet()): HomeFeedModel = copy(
+    sections = sections + page.sections,
+    continuation = page.continuation?.takeUnless { it in consumed },
+    facets = page.facets.ifEmpty { facets },
+)

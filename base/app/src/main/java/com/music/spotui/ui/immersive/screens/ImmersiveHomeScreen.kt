@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -53,6 +54,7 @@ import com.music.spotui.data.api.ProfileCache
 import com.music.spotui.data.api.Response
 import com.music.spotui.data.entity.HomeItem
 import com.music.spotui.data.entity.HomeSection
+import com.music.spotui.data.entity.providerUri
 import com.music.spotui.data.entity.homeShortcuts
 import com.music.spotui.data.entity.withoutDj
 import com.music.spotui.data.entity.withoutPodcastShows
@@ -88,10 +90,18 @@ import com.music.spotui.ui.viewmodel.HomeViewModel
  * end, the facet pills, then the feed — the first carousel as big cards, the rest as shelves. The
  * data, clicks, prefetch and profile actions are those of the Classic Home screen.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ImmersiveHomeScreen(navController: NavController) {
     val homeViewModel: HomeViewModel = viewModel()
     val home by homeViewModel.home.collectAsState()
+    val refreshing by homeViewModel.refreshing.collectAsState()
+    val loadingMore by homeViewModel.loadingMore.collectAsState()
+    val moreError by homeViewModel.moreError.collectAsState()
+    var menu by remember { mutableStateOf<HomeItem?>(null) }
+    val onMenu = remember { { item: HomeItem -> menu = item } }
+    menu?.let { item -> com.music.spotui.ui.components.HomeItemMenu(item, navController,
+        onDismiss = { menu = null }, onOpen = { onHomeItemClick(navController, item) }) }
     val feed = (home as? Response.Success)?.data
     val facet = homeViewModel.facet.value
     val context = LocalContext.current
@@ -136,19 +146,29 @@ fun ImmersiveHomeScreen(navController: NavController) {
     }
     val sections = remember(feed, hideDj, podcastsShown, audiobooksShown) {
         val all = feed?.sections.orEmpty().withoutPodcastShows()
-        if (hideDj) all.withoutDj() else all
+        if (hideDj && feed?.provider == "spotify") all.withoutDj() else all
     }
     // Only the untitled section the web home starts with is a shortcut grid; a titled lead
     // section is a carousel like any other.
-    val gridSection = sections.firstOrNull()?.takeIf { it.title.isBlank() }
-    val carousels = if (gridSection != null) sections.drop(1) else sections
+    val speedDial = sections.firstOrNull { it.speedDial }
+    val gridSection = sections.firstOrNull()?.takeIf { it.title.isBlank() && !it.speedDial }
+    val carousels = sections.filter { it !== gridSection && it !== speedDial }
+    fun seeAll(section: HomeSection): (() -> Unit)? = section.browseId?.let { id ->
+        { navController.navigate(com.music.spotui.ui.navigation.ytmBrowseRoute(id, section.browseParams, section.title)) }
+    }
     // Liked Songs leads the shortcuts when Spotify's grid does not carry it.
     val likedName = stringResource(R.string.collection_liked_songs_title)
-    val shortcuts = remember(gridSection, sections, facet, likedName) { homeShortcuts(gridSection?.items, sections.isEmpty(), facet, likedName) }
+    val shortcuts = remember(gridSection, sections, facet, likedName, feed?.provider) { homeShortcuts(gridSection?.items, sections.isEmpty(), facet, likedName, includeLiked = feed?.provider == "spotify") }
     // The shortcuts at the top load in the background, ready before a tap.
     LaunchedEffect(shortcuts) { prefetchHomeShortcuts(shortcuts) }
 
+    LaunchedEffect(listState, feed?.continuation, loadingMore, moreError, refreshing) {
+        if (feed?.provider != "ytmusic" || loadingMore || moreError || refreshing) return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index to listState.layoutInfo.totalItemsCount }
+            .collect { (last, count) -> if (last != null && count > 0 && last >= count - 3) homeViewModel.loadMore() }
+    }
     Box(Modifier.fillMaxSize().background(Immersive.PageFill)) {
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = homeViewModel::refresh) {
         LazyColumn(
             state = listState,
             // The greeting is the floating header's own title, so the feed starts right under it
@@ -157,7 +177,8 @@ fun ImmersiveHomeScreen(navController: NavController) {
             modifier = Modifier.fillMaxSize().immersiveHazeSource().immersiveChromeScroll(),
         ) {
             item(key = "home:facets") {
-                ImmersiveHomeFacets(
+                if (feed?.provider == "ytmusic") ImmersiveYtmFacets(feed.facets, facet, homeViewModel::selectFacet)
+                else ImmersiveHomeFacets(
                     facet,
                     labels = mapOf(
                         "" to stringResource(R.string.filter_chip_all_label),
@@ -165,18 +186,23 @@ fun ImmersiveHomeScreen(navController: NavController) {
                         "podcasts-chip" to stringResource(R.string.ad_category_title_podcasts),
                         "audiobooks-chip" to stringResource(R.string.audiobooks_title),
                     ),
-                    podcasts = Features.PODCASTS,
+                    podcasts = Features.PODCASTS && !com.music.spotui.di.YtmRuntime.chosen,
                     audiobooks = audiobooksShown,
                     select = homeViewModel::selectFacet,
                 )
             }
             when {
                 feed != null && feed.sections.isNotEmpty() -> {
+                    speedDial?.let { section ->
+                        item(key = "home:ytm-shortcuts") {
+                            Box(arrivingRow()) { ImmersiveYtmShortcuts(navController, section, playingContext, onMenu, seeAll(section)) }
+                        }
+                    }
                     shortcuts?.let { tiles ->
                         item(key = "home:shortcuts") {
                             // The feed fades in over its placeholder (see immersiveFeedSkeleton).
                             Box(arrivingRow()) {
-                                ShortcutGrid(navController, tiles, playingContext)
+                                ShortcutGrid(navController, tiles, playingContext, onMenu = onMenu)
                             }
                         }
                     }
@@ -185,11 +211,22 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             // The lead carousel gets the big cards, unless it is a row of artists.
                             val hero = index == 0 && section.items.none { it is HomeItem.Artist }
                             Box(arrivingRow()) {
-                                if (hero) HeroSection(navController, section, playingContext) else ShelfSection(navController, section, playingContext)
+                                if (feed.provider == "ytmusic") ImmersiveYtmListSection(navController, section, playingContext, onMenu, seeAll(section))
+                                else if (hero) HeroSection(navController, section, playingContext, onMenu, seeAll(section))
+                                else ShelfSection(navController, section, playingContext, onMenu, seeAll(section))
                             }
                         }
                     }
-                    // Sections from extensions (home.sections), after Spotify's own.
+                    if (loadingMore) item(key = "home:more-loading") {
+                        Box(Modifier.fillMaxWidth().padding(22.dp), contentAlignment = Alignment.Center) {
+                            androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), color = Immersive.Accent)
+                        }
+                    }
+                    if (moreError) item(key = "home:more-error") {
+                        ImmersiveMessageState(message = stringResource(R.string.ytm_load_more_error),
+                            actionLabel = stringResource(R.string.home_retry), onAction = { homeViewModel.loadMore(retry = true) })
+                    }
+                    // Sections from extensions (home.sections), after the account's own.
                     item(key = "home:extensions") {
                         com.music.spotui.extensions.ExtensionBlocks(app.myspoti.extensions.Hook.HOME, app.myspoti.extensions.Surface.HOME, "{}")
                     }
@@ -203,6 +240,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
                     )
                 }
             }
+        }
         }
         // The greeting, the bell and the profile disc on floating glass; the feed scrolls under it.
         ImmersiveFloatingHeader(title, collapse = rememberTopBarCollapse(listState, 24.dp)) {
@@ -220,14 +258,16 @@ fun ImmersiveHomeScreen(navController: NavController) {
                 Modifier
                     .height(ImmersiveHeaderContentHeight)
                     .width(size + 20.dp)
-                    .immersiveClickable(onClick = { showProfile = true }),
+                    .immersiveClickable(onClick = { if (feed?.provider == "ytmusic") navController.navigate(Routes.Settings.route) else showProfile = true }),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 Box(
                     Modifier.size(size).graphicsLayer { scaleX = size / 44.dp; scaleY = scaleX },
                     contentAlignment = Alignment.Center,
                 ) {
-                    ProfileDisc(onClick = null)
+                    if (feed?.provider == "ytmusic") AvatarDisc(feed.accountImage,
+                        feed.accountName.firstOrNull()?.uppercase() ?: "Y", stringResource(R.string.recently_played_user_profile), null)
+                    else ProfileDisc(onClick = null)
                 }
             }
         }
@@ -254,15 +294,16 @@ private fun WhatsNewBell(size: androidx.compose.ui.unit.Dp, onClick: () -> Unit)
 }
 
 /** The uri of the thing this card opens, to tell whether it is what is playing. */
-private fun HomeItem.contextUri(): String = when (this) {
-    is HomeItem.Album -> if (id.isNotBlank()) "spotify:album:$id" else ""
-    is HomeItem.Playlist -> if (id.isNotBlank()) "spotify:playlist:$id" else ""
-    is HomeItem.Artist -> if (id.isNotBlank()) "spotify:artist:$id" else ""
+internal fun HomeItem.contextUri(): String = when (this) {
+    is HomeItem.Song -> song.url.removePrefix("catalog:")
+    is HomeItem.Album -> if (id.isNotBlank()) if (id.contains(':')) id else "spotify:album:$id" else ""
+    is HomeItem.Playlist -> if (id.isNotBlank()) if (id.contains(':')) id else "spotify:playlist:$id" else ""
+    is HomeItem.Artist -> if (id.isNotBlank()) if (id.contains(':')) id else "spotify:artist:$id" else ""
     is HomeItem.Show -> if (id.isNotBlank() && !isEpisode) "spotify:show:$id" else ""
 }
 
 /** True while this card's album, playlist or artist is the playing context, [playingContext]. */
-private fun HomeItem.isPlayingIn(playingContext: String): Boolean {
+internal fun HomeItem.isPlayingIn(playingContext: String): Boolean {
     val uri = contextUri()
     return uri.isNotEmpty() && playingContext == uri
 }
@@ -281,7 +322,8 @@ private fun homeItemKeys(items: List<HomeItem>): List<String> {
 }
 
 @Composable
-private fun HomeItem.cardSubtitle(): String = when (this) {
+internal fun HomeItem.cardSubtitle(): String = when (this) {
+    is HomeItem.Song -> song.singer
     is HomeItem.Album -> subtitle
     is HomeItem.Playlist -> subtitle
     is HomeItem.Artist -> stringResource(R.string.artist_subtitle)
@@ -290,9 +332,9 @@ private fun HomeItem.cardSubtitle(): String = when (this) {
 
 /** The lead carousel: big artwork cards with the caption over a scrim, the next one peeking in. */
 @Composable
-private fun HeroSection(navController: NavController, section: HomeSection, playingContext: State<String>) {
+private fun HeroSection(navController: NavController, section: HomeSection, playingContext: State<String>, onMenu: (HomeItem) -> Unit, onSeeAll: (() -> Unit)?) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        SectionHeader(section.title)
+        SectionHeader(section.title, onSeeAll = onSeeAll, subtitle = section.subtitle)
         BoxWithConstraints {
             // Measured: the card has a ceiling as well as a fraction, and the skeleton agrees.
             val cardWidth = immersiveHeroCardWidth(maxWidth)
@@ -307,6 +349,7 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
                         subtitle = item.cardSubtitle(),
                         imageUrl = item.imageUrl,
                         onClick = { onHomeItemClick(navController, item) },
+                        onLongClick = { onMenu(item) },
                         modifier = Modifier.width(cardWidth).pressHint(hint),
                         playing = item.isPlayingIn(playingContext.value),
                     )
@@ -318,9 +361,9 @@ private fun HeroSection(navController: NavController, section: HomeSection, play
 
 /** A titled row of square cards (round for artists). */
 @Composable
-private fun ShelfSection(navController: NavController, section: HomeSection, playingContext: State<String>) {
+private fun ShelfSection(navController: NavController, section: HomeSection, playingContext: State<String>, onMenu: (HomeItem) -> Unit, onSeeAll: (() -> Unit)?) {
     val keys = remember(section.items) { homeItemKeys(section.items) }
-    ImmersiveShelf(title = section.title) {
+    ImmersiveShelf(title = section.title, onSeeAll = onSeeAll, subtitle = section.subtitle) {
         items(section.items.size, key = { keys[it] }) { i ->
             val item = section.items[i]
             val hint = remember(item) { { prefetchHomeItem(item) } }
@@ -329,6 +372,7 @@ private fun ShelfSection(navController: NavController, section: HomeSection, pla
                 subtitle = item.cardSubtitle(),
                 imageUrl = item.imageUrl,
                 onClick = { onHomeItemClick(navController, item) },
+                onLongClick = { onMenu(item) },
                 modifier = Modifier.width(com.music.spotui.ui.immersive.components.ImmersiveShelfCardWidth)
                     .pressHint(hint),
                 round = item is HomeItem.Artist,
@@ -343,7 +387,7 @@ private fun ShelfSection(navController: NavController, section: HomeSection, pla
 
 /** The two-column shortcuts the web home starts with: a small cover and a name on a raised tile. */
 @Composable
-private fun ShortcutGrid(navController: NavController, items: List<HomeItem>, playingContext: State<String>) {
+internal fun ShortcutGrid(navController: NavController, items: List<HomeItem>, playingContext: State<String>, pinned: Set<String> = emptySet(), onMenu: ((HomeItem) -> Unit)? = null) {
     Column(
         modifier = Modifier.padding(horizontal = Immersive.Gutter).padding(bottom = 22.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -360,7 +404,7 @@ private fun ShortcutGrid(navController: NavController, items: List<HomeItem>, pl
                             .weight(1f)
                             .height(56.dp)
                             .pressHint { prefetchHomeItem(item) }
-                            .immersiveClickable(onClick = { onHomeItemClick(navController, item) })
+                            .immersiveClickable(onClick = { onHomeItemClick(navController, item) }, onLongClick = onMenu?.let { menu -> { menu(item) } })
                             .clip(Immersive.CoverMedium)
                             .background(Immersive.Raised),
                     ) {
@@ -382,6 +426,11 @@ private fun ShortcutGrid(navController: NavController, items: List<HomeItem>, pl
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 10.dp).weight(1f),
+                        )
+                        if (item.providerUri() in pinned) androidx.compose.material3.Icon(
+                            androidx.compose.material.icons.Icons.Rounded.PushPin,
+                            contentDescription = stringResource(R.string.ytm_pinned), tint = Immersive.Accent,
+                            modifier = Modifier.padding(end = 10.dp).size(15.dp),
                         )
                     }
                 }

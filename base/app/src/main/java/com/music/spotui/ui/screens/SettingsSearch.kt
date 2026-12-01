@@ -19,6 +19,7 @@ internal object SettingsSearch {
         SettingsEntry(R.string.settings_account_provider_title, R.string.settings_account_provider_detail, "Accounts"),
         SettingsEntry(R.string.extensions_title, R.string.extensions_row_detail, "Sources"),
         SettingsEntry(R.string.settings_autoplay_title, R.string.settings_autoplay_detail, "Playback"),
+        SettingsEntry(R.string.ytm_continue_after_playlist_title, R.string.ytm_continue_after_playlist_detail, "Playback"),
         SettingsEntry(R.string.settings_release_notify, R.string.settings_release_notify_detail, "Library"),
         SettingsEntry(R.string.myspoti_shuffle_title, R.string.myspoti_shuffle_detail, "Playback"),
         SettingsEntry(R.string.equalizer_title, R.string.equalizer_settings_detail, "Playback"),
@@ -96,6 +97,7 @@ internal object SettingsSearch {
 
     val classic: List<SettingsEntry> = listOf(
         SettingsEntry(R.string.settings_autoplay_title, R.string.settings_autoplay_detail, "0"),
+        SettingsEntry(R.string.ytm_continue_after_playlist_title, R.string.ytm_continue_after_playlist_detail, "0"),
         SettingsEntry(R.string.settings_release_notify, R.string.settings_release_notify_detail, "7"),
         SettingsEntry(R.string.myspoti_shuffle_title, R.string.myspoti_shuffle_detail, "0"),
         SettingsEntry(R.string.settings_keep_playing_title, R.string.settings_keep_playing_detail, "0"),

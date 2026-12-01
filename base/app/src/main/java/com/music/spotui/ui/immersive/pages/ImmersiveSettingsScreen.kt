@@ -396,6 +396,14 @@ private fun PlaybackPage(navController: NavController, open: (SettingsPage) -> U
                     detail = stringResource(R.string.settings_autoplay_detail),
                 )
             }
+            if (com.music.spotui.di.YtmRuntime.chosen) row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.ytm_continue_after_playlist_title),
+                    checked = com.music.spotui.data.preferences.YtmPlaylistAutoplayPref.on,
+                    onChecked = { com.music.spotui.data.preferences.YtmPlaylistAutoplayPref.set(ctx, it) },
+                    detail = stringResource(R.string.ytm_continue_after_playlist_detail),
+                )
+            }
             row {
                 ImmersiveSwitchRow(
                     stringResource(R.string.music_during_calls_title),

@@ -257,6 +257,7 @@ internal fun TvHomeShelves(greeting: String, feedSections: List<HomeSection>, on
 /** The words over the featured banner: what kind of item it shows. */
 private class TvKinds(val album: String, val playlist: String, val artist: String, val show: String) {
     fun of(item: HomeItem) = when (item) {
+        is HomeItem.Song -> ""
         is HomeItem.Album -> album
         is HomeItem.Playlist -> playlist
         is HomeItem.Artist -> artist
@@ -266,10 +267,11 @@ private class TvKinds(val album: String, val playlist: String, val artist: Strin
 
 /** The page a Home card opens, or null for one the TV cannot open (a card with no id, a single episode). */
 private fun HomeItem.page(likedName: String): TvPage? = when (this) {
-    is HomeItem.Album -> if (id.isBlank()) null else TvPage.Songs(LibraryEntry(id, name, artists.ifBlank { subtitle }, imageUrl, isPlaylist = false, uri = "spotify:album:$id"))
+    is HomeItem.Song -> null
+    is HomeItem.Album -> if (id.isBlank()) null else TvPage.Songs(LibraryEntry(id, name, artists.ifBlank { subtitle }, imageUrl, isPlaylist = false, uri = if (id.contains(':')) id else "spotify:album:$id"))
     is HomeItem.Playlist -> when {
         id == Api.HomeCache.LIKED_SONGS_ID -> TvPage.Songs(LibraryEntry("collection", likedName, "", imageUrl, isPlaylist = true, uri = LIKED))
-        id.isNotBlank() -> TvPage.Songs(LibraryEntry(id, name, subtitle, imageUrl, isPlaylist = true, uri = "spotify:playlist:$id"))
+        id.isNotBlank() -> TvPage.Songs(LibraryEntry(id, name, subtitle, imageUrl, isPlaylist = true, uri = if (id.contains(':')) id else "spotify:playlist:$id"))
         else -> null
     }
     is HomeItem.Artist -> if (id.isBlank()) null else TvPage.Artist(id, name)
@@ -277,6 +279,7 @@ private fun HomeItem.page(likedName: String): TvPage? = when (this) {
 }
 
 private fun HomeItem.subtitleText(): String = when (this) {
+    is HomeItem.Song -> song.singer
     is HomeItem.Album -> artists.ifBlank { subtitle }
     is HomeItem.Playlist -> subtitle
     is HomeItem.Show -> subtitle
@@ -442,7 +445,7 @@ private fun TvSongs(entry: LibraryEntry, onPlayed: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(entry, attempt) {
         failed = false
-        val id = entry.uri.substringAfterLast(':')
+        val id = if (entry.uri.startsWith("ytmusic:")) entry.uri else entry.uri.substringAfterLast(':')
         val flow = when {
             entry.uri == LIKED -> Graph.api.getLikedPage()
             ":album:" in entry.uri -> Graph.api.getAlbumPage(id)

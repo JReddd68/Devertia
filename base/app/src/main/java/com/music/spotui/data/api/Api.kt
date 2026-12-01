@@ -52,6 +52,9 @@ class Api constructor(
     private val context: android.content.Context = Graph.app,
 ) {
     private val api: MyspotiApi get() = MyspotiRuntime.api
+    private val ytmChosen get() = com.music.spotui.di.YtmRuntime.chosen
+    private suspend fun catalogReady(uri: String) = if (uri.startsWith("ytmusic:"))
+        com.music.spotui.di.YtmRuntime.account.refreshSignIn() else ready()
 
     private fun stableId(key: String): Int = key.hashCode() and 0x7fffffff
 
@@ -119,6 +122,7 @@ class Api constructor(
          */
         @Synchronized
         fun loadOnce(): kotlinx.coroutines.Deferred<List<SongsModel>?> {
+            if (com.music.spotui.di.YtmRuntime.chosen) return kotlinx.coroutines.CompletableDeferred<List<SongsModel>?>(value = null)
             tracks?.let { return kotlinx.coroutines.CompletableDeferred(it) }
             loading?.takeIf { it.isActive }?.let { return it }
             return scope.async {
@@ -208,12 +212,13 @@ class Api constructor(
             title = t.name.take(128),
             album = t.album?.name.orEmpty(),
             singer = singer,
-            coverUri = cover(t.album?.images.orEmpty()),
+            coverUri = if (t.uri.startsWith("ytmusic:")) app.myspoti.web.ThumbnailUrls.google(cover(t.album?.images.orEmpty()), 640) else cover(t.album?.images.orEmpty()),
             url = com.music.spotui.data.catalog.CatalogRuntime.PLAY_PREFIX + t.uri,
             explicit = t.explicit,
             durationMs = t.durationMs.toInt(),
             albumId = t.album?.uri.orEmpty(),
             artistIds = t.artists.map { it.uri },
+            rowUid = t.uid.orEmpty(),
         )
         return SongsModel(
             id = stableId("track:$id"),
@@ -324,6 +329,7 @@ class Api constructor(
 
     /** Artists the user follows (library "Artists" filter). */
     suspend fun getFollowedArtists(): List<ArtistsModel> {
+        if (ytmChosen) return emptyList()
         if (!ready()) return emptyList()
         val out = ArrayList<ArtistsModel>()
         var offset = 0
@@ -353,6 +359,7 @@ class Api constructor(
      * is read and its shows kept: the unfiltered list carries them whatever the filters are called.
      */
     suspend fun followedShows(): Result<List<LibraryEntry>> {
+        if (ytmChosen) return Result.success(emptyList())
         if (!ready()) return Result.failure(IllegalStateException(notSignedIn()))
         val filtered = readShows(LibraryFilter.PODCASTS)
         val shows = if (filtered.getOrNull().isNullOrEmpty()) readShows(LibraryFilter.ALL).takeIf { it.isSuccess || filtered.isFailure } ?: filtered else filtered
@@ -417,6 +424,7 @@ class Api constructor(
 
     /** [facet]: "" (all), "music-chip", "podcasts-chip", "audiobooks-chip", or a sub-chip Spotify sent (HomeSubChips). */
     suspend fun getHomeFeed(facet: String = ""): Flow<Response<HomeFeedModel>> = flow {
+        if (ytmChosen) { YtmScreens.home(facet).collect { emit(it) }; return@flow }
         val cached = if (facet.isEmpty()) HomeCache.home ?: diskHome() else HomeCache.facets[facet]
         cached?.let { emit(Response.Success(it)) } ?: emit(Response.Loading())
         if (!ready()) { if (cached == null) emit(Response.Error(notSignedIn())); return@flow }
@@ -436,6 +444,8 @@ class Api constructor(
             onFailure = { Log.e("Api", "getHomeFeed failed", it); if (cached == null) emit(Response.Error(it.message ?: "error")) },
         )
     }
+
+    suspend fun getMoreHome(token: String): Flow<Response<HomeFeedModel>> = YtmScreens.home(continuation = token)
 
     // ── Search ──
 
@@ -699,8 +709,9 @@ class Api constructor(
     suspend fun getArtistOverview(artistName: String, knownArtistId: String = ""): Flow<Response<ArtistOverviewModel>> = flow {
         emit(Response.Loading())
         if (artistName.isBlank() && knownArtistId.isBlank()) { emit(Response.Success(ArtistOverviewModel(name = artistName))); return@flow }
-        if (!ready()) { emit(Response.Error(notSignedIn())); return@flow }
+        if (!catalogReady(knownArtistId)) { emit(Response.Error(notSignedIn())); return@flow }
         val uri = when {
+            knownArtistId.startsWith("ytmusic:") -> knownArtistId
             // An artist of another provider: its Spotify page when Spotify has the same name, else its own.
             knownArtistId.contains(':') ->
                 runCatching { com.music.spotui.data.catalog.CatalogRuntime.spotifyArtistFor(knownArtistId) }.getOrNull()?.let { "spotify:artist:$it" } ?: knownArtistId
@@ -708,6 +719,7 @@ class Api constructor(
             else -> runCatching { findArtist(artistName) }.getOrNull()?.uri
         }
         if (uri == null) { emit(Response.Error(context.getString(R.string.artist_not_found))); return@flow }
+        val catalog = if (uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.metadata else api.catalog
         // Shown again within a few minutes (back, the releases page, another tap): from memory,
         // without asking Spotify for the page and the whole discography once more.
         ArtistCache.map[uri]?.let { (at, cached) ->
@@ -716,8 +728,8 @@ class Api constructor(
         }
         val firstReleases = kotlinx.coroutines.coroutineScope {
             // The discography's first page goes out with the page itself, not after it.
-            val releases = async { runCatching { api.catalog.discography(uri, 0, 50) }.getOrNull() }
-            val page = runCatching { api.catalog.artistPage(uri) }.getOrElse {
+            val releases = async { runCatching { catalog.discography(uri, 0, 50) }.getOrNull() }
+            val page = runCatching { catalog.artistPage(uri) }.getOrElse {
                 releases.cancel()
                 Log.e("Api", "getArtistOverview failed", it)
                 return@coroutineScope null
@@ -754,7 +766,7 @@ class Api constructor(
             val first = firstReleases.second.await()
             var offset: Int? = if (first != null) { out += first.items; first.nextOffset.takeIf { first.items.isNotEmpty() } } else 0
             while (offset != null && out.size < DISCOGRAPHY_MAX) {
-                val next = api.catalog.discography(uri, offset, 50)
+                val next = catalog.discography(uri, offset, 50)
                 if (next.items.isEmpty()) break
                 out += next.items
                 offset = next.nextOffset
@@ -852,6 +864,7 @@ class Api constructor(
      * with [full] (a pull-to-refresh), every page is read.
      */
     suspend fun getLikedPage(full: Boolean = false): Flow<Response<ContextPageModel>> = flow {
+        if (ytmChosen) { YtmScreens.liked().collect { emit(it) }; return@flow }
         fun page(tracks: List<SongsModel>, complete: Boolean) = ContextPageModel(
             uri = "spotify:collection:tracks",
             type = "liked",
@@ -948,24 +961,25 @@ class Api constructor(
         // An album of another provider (a whole uri): its Spotify copy when Spotify has it, else its own page,
         // read from that provider and not kept on storage.
         val other = asked.contains(':')
-        if (other && !ready()) { emit(Response.Error(notSignedIn())); return@flow }
-        val albumId = if (other) runCatching { com.music.spotui.data.catalog.CatalogRuntime.spotifyAlbumFor(asked) }.getOrNull() ?: asked else asked
+        if (other && !catalogReady(asked)) { emit(Response.Error(notSignedIn())); return@flow }
+        val albumId = if (asked.startsWith("ytmusic:")) asked else if (other) runCatching { com.music.spotui.data.catalog.CatalogRuntime.spotifyAlbumFor(asked) }.getOrNull() ?: asked else asked
         val onSpotify = !albumId.contains(':')
         val uri = if (onSpotify) "spotify:album:$albumId" else albumId
+        val catalog = if (uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.metadata else api.catalog
         val saved = if (stored && onSpotify) withContext(Dispatchers.IO) { ScreenCache.albumPage(albumId).read() } else null
         if (saved != null) {
             SongPlayer.registerContext(saved.tracks.map { it.url }, uri)
             emit(Response.Success(saved))
         }
-        if (!ready()) { if (saved == null) emit(Response.Error(notSignedIn())); return@flow }
+        if (!catalogReady(uri)) { if (saved == null) emit(Response.Error(notSignedIn())); return@flow }
         val (album, tracks) = runCatching {
             coroutineScope {
-                val a = async { api.catalog.album(uri) }
+                val a = async { catalog.album(uri) }
                 val t = async {
                     val out = ArrayList<Track>()
                     var offset = 0
                     while (true) {
-                        val p = api.catalog.albumTracks(uri, offset, 50)
+                        val p = catalog.albumTracks(uri, offset, 50)
                         out += p.items
                         offset = p.nextOffset ?: break
                     }
@@ -1001,7 +1015,7 @@ class Api constructor(
             ScreenCache.pruneAlbumPages(ALBUM_PAGES_KEPT)
         }
         emit(Response.Success(page))
-        val avatar = firstArtist?.let { runCatching { api.catalog.artist(it.uri) }.getOrNull() }?.images?.let(::cover).orEmpty()
+        val avatar = firstArtist?.let { runCatching { catalog.artist(it.uri) }.getOrNull() }?.images?.let(::cover).orEmpty()
         if (avatar.isNotBlank() && avatar != page.ownerAvatar) {
             val withAvatar = page.copy(ownerAvatar = avatar)
             if (onSpotify) ScreenCache.albumPage(albumId).write(withAvatar)
@@ -1016,6 +1030,7 @@ class Api constructor(
      * ([invalidatePlaylist]); [force] (a reload) reads everything.
      */
     suspend fun getPlaylistPage(playlistId: String, force: Boolean = false): Flow<Response<ContextPageModel>> = flow {
+        if (playlistId.startsWith("ytmusic:playlist:")) { YtmScreens.playlist(playlistId).collect { emit(it) }; return@flow }
         emit(Response.Loading())
         if (!ready()) { emit(Response.Error(notSignedIn())); return@flow }
         val uri = "spotify:playlist:$playlistId"
@@ -1131,6 +1146,7 @@ class Api constructor(
 
     /** Flat library (Android Auto, pickers): Liked Songs, playlists, then albums. */
     suspend fun getLibrary(): Flow<Response<List<LibraryEntry>>> = flow {
+        if (ytmChosen) { YtmScreens.library().collect { emit(it) }; return@flow }
         HomeCache.library?.let { emit(Response.Success(it)) } ?: emit(Response.Loading())
         if (!ready()) { if (HomeCache.library == null) emit(Response.Error(notSignedIn())); return@flow }
         runCatching {
@@ -1145,6 +1161,7 @@ class Api constructor(
 
     /** "Your Library" as Spotify shows it: Liked Songs, then folders, playlists and albums in the user's order. */
     suspend fun getLibraryRoot(): Flow<Response<List<LibraryEntry>>> = flow {
+        if (ytmChosen) { YtmScreens.library().collect { emit(it) }; return@flow }
         if (HomeCache.libraryRoot == null) HomeCache.libraryRoot = withContext(Dispatchers.IO) { ScreenCache.libraryRoot.read() }
         HomeCache.libraryRoot?.let { emit(Response.Success(it)) } ?: emit(Response.Loading())
         if (!ready()) { if (HomeCache.libraryRoot == null) emit(Response.Error(notSignedIn())); return@flow }

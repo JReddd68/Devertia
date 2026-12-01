@@ -69,6 +69,11 @@ fun AddToPlaylistSheet(
     onDismiss: () -> Unit,
     excludePlaylistId: String? = null,
 ) {
+    if (song.url.removePrefix("catalog:").startsWith("ytmusic:track:")) {
+        YtmPlaylistPicker(song, onDismiss)
+        return
+    }
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // The last list at once, read again behind it.
     var playlists by remember { mutableStateOf(EditablePlaylists.cachedWithCovers()) }

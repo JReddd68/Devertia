@@ -153,7 +153,22 @@ By Raymond Hill and the uAssets contributors. The ad blocker for Spotify Connect
 `base/api-spotify/src/main/resources/bridge/page-filter.txt`; the rules marked "uAssets" there are
 taken from the list's open.spotify.com block (`2mdn.net`, `adxcel.com`, `amillionads.com`,
 `adstudio-assets.scdn.co`, the `scdn.co/mp3-ad/` path), reduced to a host or a host and path. No
-filter engine, cosmetic rule or scriptlet is taken.
+filter engine, cosmetic rule or scriptlet is taken for that Spotify host list.
+
+The YouTube Music document-start filter (`base/api-ytmusic/src/main/resources/ytmusic/ytm-adblock.js`)
+adapts the `music.youtube.com` player-response rules from `filters/filters.txt:35-40`, commit
+`e26af4e02e73b46bf6ef51219398ca77232a219d`: the `set` and `json-prune` paths for `playerAds`,
+`adPlacements`, and `adSlots`.
+
+## uBlock Origin scriptlets — GPL-3.0-or-later
+https://github.com/gorhill/uBlock (commit `f8827a4e1e1d8663680582847f5c4808bc6d3a45`)
+
+Copyright (C) 2019-present Raymond Hill. The same YTM document-start filter adapts the
+property traps and JSON/fetch/XHR response-pruning mechanisms from
+`src/js/resources/set-constant.js` and `src/js/resources/json-prune.js`. It is restricted to the
+YouTube Music main frame and its player-response fields, with fetch/XHR rewrites scoped to
+player endpoints. The copyright, source revisions and GPL-3.0-or-later notice are retained in
+the script. The full browser extension is not bundled.
 
 ## EasyList / EasyPrivacy — GPL-3.0 or CC BY-SA 3.0
 https://github.com/easylist/easylist (`easyprivacy/easyprivacy_specific.txt`, commit `876bb4a29090827868d93ab8d00960f959e16028`)

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ytm_pinned">Pinned</string>
+    <string name="ytm_pin_speed_dial">Pin to speed dial</string>
+    <string name="ytm_unpin_speed_dial">Unpin from speed dial</string>
+    <string name="ytm_save_library">Save to library</string>
+    <string name="ytm_remove_library">Remove from library</string>
+    <string name="ytm_unlike">Remove from liked music</string>
+    <string name="ytm_open">Open</string>
+    <string name="ytm_not_interested">Not interested</string>
+    <string name="ytm_load_more_error">Could not load more recommendations</string>
+    <string name="ytm_browse_error">Could not load this selection</string>
+    <string name="ytm_playback_failed">YouTube Music could not start playback. Check your connection and account.</string>
+    <string name="ytm_like">Like</string>
+    <string name="ytm_dislike">Dislike</string>
+    <string name="ytm_undislike">Remove dislike</string>
+    <string name="ytm_rename_playlist">Rename playlist</string>
+    <string name="ytm_delete_playlist">Delete playlist</string>
+    <string name="ytm_save">Save</string>
+    <string name="ytm_queue_filters_loading">Loading YTM recommendations…</string>
+    <string name="ytm_queue_filters_error">Could not load YTM recommendations</string>
+    <string name="ytm_queue_filters_empty">YTM has no queue filters for this track</string>
+    <string name="ytm_queue_filter_applied">Recommendations: %1$s</string>
+    <string name="ytm_radio_queue_loading">Loading radio recommendations…</string>
+    <string name="ytm_continue_after_playlist_title">Continue after playlist</string>
+    <string name="ytm_continue_after_playlist_detail">Play similar tracks on YouTube Music after the last playlist track. Requires Autoplay and an internet connection.</string>
+</resources>

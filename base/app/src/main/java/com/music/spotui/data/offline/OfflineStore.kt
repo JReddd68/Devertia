@@ -252,7 +252,7 @@ object OfflineStore {
     fun lyricsFile(trackId: String): File? =
         if (!::root.isInitialized || !trackId.matches(SAFE_ID)) null else File(lyricsDir, lyricsName(trackId))
 
-    private val SAFE_ID = Regex("[A-Za-z0-9]{1,64}")
+    private val SAFE_ID = Regex("[A-Za-z0-9_-]{1,64}")
     private val indexFile: File get() = File(root, "index.json")
     /** The index before the last write, the fallback when [indexFile] is damaged. */
     private val backupFile: File get() = File(root, "index.json.bak")
@@ -351,8 +351,8 @@ object OfflineStore {
         coverUri = coverFile(t)?.let { Uri.fromFile(it).toString() } ?: t.coverUrl,
         // An episode is keyed "episode:<id>" and must keep that url (playback, download state);
         // it has no Spotify track id, and giving it one would send it down the track paths.
-        url = if (t.isEpisode) t.trackId else "spotify:track:${t.trackId}",
-        spotifyTrackId = if (t.isEpisode) "" else t.trackId,
+        url = if (t.isEpisode) t.trackId else OfflineSongKey.ytmUri(t.trackId)?.let { "catalog:$it" } ?: "spotify:track:${t.trackId}",
+        spotifyTrackId = if (t.isEpisode || OfflineSongKey.ytmUri(t.trackId) != null) "" else t.trackId,
         durationMs = t.durationMs.toInt(), albumId = t.albumId,
     )
 

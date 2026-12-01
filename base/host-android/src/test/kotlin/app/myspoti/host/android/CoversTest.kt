@@ -15,4 +15,8 @@ class CoversTest {
         for (u in listOf("https://i.scdn.co/image/ab67616d0000b273aa11", "https://mosaic.scdn.co/640/ab67616d00001e02aaab67616d00001e02bb",
                 "content://media/external/audio/albumart/3", "https://i.scdn.co/image/ab6761610000e5ebcc", "")) assertEquals(u, Covers.large(u))
     }
+    @Test fun youtubeMusicCoversUseTheLargeRenditionInPlayerAndNotification() {
+        assertEquals("https://yt3.googleusercontent.com/cover=w1200-h1200-l90-rj",
+            Covers.large("https://yt3.googleusercontent.com/cover=w120-h120-l90-rj"))
+    }
 }

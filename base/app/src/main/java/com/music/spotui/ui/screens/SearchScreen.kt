@@ -539,7 +539,7 @@ fun SearchSongRow(
     onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val isLiked = com.music.spotui.di.rememberTrackSaved(song.spotifyTrackId)
+    val isLiked = com.music.spotui.di.rememberTrackSaved(song)
     val currentPlayingIndicatorColor =
         if (song.id == searchViewModel.currentSongId.value) Color(AppPalette.toArgb()) else AppText
 

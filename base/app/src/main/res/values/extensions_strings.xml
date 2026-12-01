@@ -223,7 +223,7 @@
     <string name="why_source_ms">%1$s · %2$d ms</string>
     <string name="why_source_skipped">skipped: %1$s</string>
     <string name="why_source_chosen">Chosen: %1$s</string>
-    <string name="why_source_none_chosen">No source had it</string>
+    <string name="why_source_none_chosen">Could not find audio for this track in the available sources</string>
     <string name="why_source_open_ok">Opened in %1$d ms</string>
     <string name="why_source_open_failed">Failed to open after %1$d ms: %2$s</string>
     <string name="why_source_http">HTTP %1$d</string>
@@ -248,4 +248,6 @@
     <!-- "Why this source?": the chosen extension's own quality setting; %1$s is "Quality: FLAC", %2$s the extension. -->
     <string name="why_source_ext_quality">Its setting: %1$s (%2$s)</string>
     <string name="extensions_guide">How to install extensions</string>
+    <string name="playback_no_audio_sources">No audio sources are enabled. Add an audio extension in Settings or select a Spotify account.</string>
+    <string name="playback_audio_sources_unavailable">The enabled audio sources are currently unavailable. Check their status in extension settings.</string>
 </resources>

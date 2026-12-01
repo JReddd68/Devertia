@@ -838,7 +838,7 @@
     <string name="ext_settings_header">Настройки расширений</string>
     <string name="queue_autoplay_heading">Автовоспроизведение</string>
     <string name="settings_account_provider_title">Музыкальный аккаунт</string>
-    <string name="settings_account_provider_detail">Сервис, где учитываются прослушивания из расширений и откуда читается ваша медиатека. Только один одновременно.</string>
+    <string name="settings_account_provider_detail">Выберите сервис для главной, медиатеки и учёта прослушиваний.</string>
     <string name="settings_account_provider_none">Нет</string>
     <string name="settings_ytm_account_title">Аккаунт YouTube Music</string>
     <string name="settings_ytm_signed_in">Вход выполнен</string>

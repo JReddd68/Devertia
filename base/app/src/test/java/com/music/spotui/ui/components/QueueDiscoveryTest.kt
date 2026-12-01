@@ -58,4 +58,12 @@ class QueueDiscoveryTest {
             QueueDiscovery.buildSaveTrackIds("c1", listOf("q1"), listOf("n1"), includeCurrent = true, includeNextUp = true),
         )
     }
+    @org.junit.Test fun ytmQueuePlaylistKeysKeepProviderIdentity() {
+        val ytm = com.music.spotui.data.entity.SongsModel(1, "Black Glass", "", "Machine Girl", "", "catalog:ytmusic:track:6lKw8yaKlv8")
+        assertEquals("ytmusic:track:6lKw8yaKlv8", queueSaveKey(ytm))
+        assertEquals("spotifyId", queueSaveKey(ytm.copy(url = "track:spotifyId", spotifyTrackId = "spotifyId")))
+        assertEquals(listOf("ytmusic:track:6lKw8yaKlv8", "ytmusic:track:ZJRarGVsRGQ"),
+            QueueDiscovery.buildSaveTrackIds(queueSaveKey(ytm), emptyList(), listOf("ytmusic:track:ZJRarGVsRGQ"), true, true))
+    }
+
 }

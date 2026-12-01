@@ -15,6 +15,8 @@ object Covers {
      * host (or `spotify:image:`); anything else as it is.
      */
     fun large(url: String): String {
+        val google = app.myspoti.web.ThumbnailUrls.google(url, 1200)
+        if (google != url) return google
         val image = url.startsWith("https://i.scdn.co/image/") || url.startsWith("spotify:image:") ||
             CDN_IMAGE.containsMatchIn(url)
         if (!image) return url

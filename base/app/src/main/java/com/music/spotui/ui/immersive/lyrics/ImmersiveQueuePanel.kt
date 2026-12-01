@@ -324,7 +324,7 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val saveableTrackIds = remember(queue.current, queue.queued, queue.nextUp) {
-        (listOfNotNull(queue.current?.spotifyTrackId) + queue.queued.map { it.song.spotifyTrackId } + queue.nextUp.map { it.song.spotifyTrackId })
+        (listOfNotNull(queue.current?.let { com.music.spotui.ui.components.queueSaveKey(it) }) + queue.queued.map { com.music.spotui.ui.components.queueSaveKey(it.song) } + queue.nextUp.map { com.music.spotui.ui.components.queueSaveKey(it.song) })
             .map { it.trim() }
             .filter { it.isNotBlank() }
             .distinct()
@@ -339,16 +339,13 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
         val defaultName = contextName.ifBlank { stringResource(R.string.action_queue_label) }
         com.music.spotui.ui.components.SaveQueueDialog(
             initialName = defaultName,
-            currentId = queue.current?.spotifyTrackId,
-            queuedIds = queue.queued.map { it.song.spotifyTrackId },
-            nextUpIds = queue.nextUp.map { it.song.spotifyTrackId },
+            currentId = queue.current?.let { com.music.spotui.ui.components.queueSaveKey(it) },
+            queuedIds = queue.queued.map { com.music.spotui.ui.components.queueSaveKey(it.song) },
+            nextUpIds = queue.nextUp.map { com.music.spotui.ui.components.queueSaveKey(it.song) },
             onDismiss = { saveDialogOpen = false },
         ) { name, ids ->
             saveDialogOpen = false
-            com.music.spotui.data.api.SpotifySync.createPlaylistWithTracks(context, name, ids) { ok ->
-                val msg = context.getString(if (ok) R.string.save_queue_saved else R.string.save_queue_failed, name)
-                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-            }
+            com.music.spotui.ui.components.saveQueuePlaylist(context, name, ids)
         }
     }
 
@@ -407,7 +404,9 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
             )
         }
         item(key = "mood-chips") {
-            com.music.spotui.ui.components.QueueMoodChipStrip(
+            if (com.music.spotui.di.YtmRuntime.chosen) com.music.spotui.ui.components.YtmQueueFilters(
+                immersive = true, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            else com.music.spotui.ui.components.QueueMoodChipStrip(
                 activeMood = activeMood,
                 busy = moodBusy,
                 immersive = true,
@@ -475,7 +474,7 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
                 // A place the dragged row swaps with (it then changes part), never dragged itself.
                 ReorderableItem(reorder, key = k, enabled = false, animateItemModifier = queueMotion()) {
                     QueueHeading(
-                        title = if (contextName.isNotBlank()) stringResource(R.string.next_from, contextName) else stringResource(R.string.next_up),
+                        title = queue.nextUpLabel.ifBlank { if (contextName.isNotBlank()) stringResource(R.string.next_from, contextName) else stringResource(R.string.next_up) },
                         modifier = Modifier.padding(top = 16.dp, bottom = 6.dp),
                     )
                 }
@@ -505,7 +504,10 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
             }
             items(order.subList(autoAt, order.size), key = { it }) { k -> rowItem(k) }
         }
-        if (!hasCurrent && order.isEmpty()) {
+        if (queue.loadingMore || queue.recommendationsFailed) item(key = "ytm-radio-status") {
+            com.music.spotui.ui.components.YtmRadioQueueStatus(queue.loadingMore, Modifier.padding(vertical = 12.dp))
+        }
+        if (!hasCurrent && order.isEmpty() && !queue.loadingMore && !queue.recommendationsFailed) {
             item(key = "empty") {
                 Text(
                     text = stringResource(R.string.immersive_queue_empty),

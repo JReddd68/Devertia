@@ -4,6 +4,7 @@
  */
 package com.music.spotui.ui.immersive.screens
 
+import kotlinx.coroutines.flow.drop
 import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
 import com.music.spotui.ui.immersive.sheets.ImmersiveAlertDialog
 import com.music.spotui.ui.immersive.sheets.ImmersiveGlassSheet
@@ -376,6 +377,9 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
             }
         },
     )
+    androidx.compose.runtime.LaunchedEffect(p.uri) {
+        if (p.uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.home.version.drop(1).collect { vm.reload() }
+    }
     menuSong?.let { sel ->
         val inPlaylist = p.type == "playlist"
         val canRemove = inPlaylist && vm.editableContext.value
@@ -602,8 +606,8 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                             showAlbum = !numbered,
                             // As in the Classic list: the heart and the download of the song, from the same state
                             // (what Spotify last reported, the list's one batch check, the downloads kept on the phone).
-                            liked = com.music.spotui.di.trackSaved(song.spotifyTrackId, savedTracks),
-                            offline = OfflineStore.statusOf(song.spotifyTrackId),
+                            liked = com.music.spotui.di.trackSaved(song, savedTracks),
+                            offline = OfflineStore.statusOf(com.music.spotui.data.offline.OfflineSongKey.of(song)),
                             // Collaborative: the small face of who added the song. Being moved: its handle.
                             trailing = vm.adders.value.let { a -> a["row:" + song.rowUid] ?: a["song:" + song.spotifyTrackId] }.let { m ->
                                 val face: @Composable () -> Unit = {
@@ -879,15 +883,15 @@ private fun ContextHeader(
             }
             Spacer(Modifier.height(14.dp))
             val onSpotify = !com.music.spotui.data.catalog.CatalogRuntime.isCatalogUri(p.uri)
-            if (onSpotify || onShare != null) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onSpotify || p.uri.startsWith("ytmusic:") || onShare != null) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onSpotify && p.type != "liked") ImmersiveCircleButton(
                     icon = if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = stringResource(if (saved) R.string.immersive_detail_unsave else R.string.immersive_detail_save),
                     onClick = onToggleSaved,
                     tint = if (saved) Immersive.Accent else Immersive.Text,
                 )
-                if (onSpotify) {
-                    val ids = p.tracks.map { it.spotifyTrackId }.filter { it.isNotBlank() }.distinct()
+                if (onSpotify || p.uri.startsWith("ytmusic:")) {
+                    val ids = p.tracks.map(com.music.spotui.data.offline.OfflineSongKey::of).filter { it.isNotBlank() }.distinct()
                     val downloadedCount = ids.count {
                         OfflineStore.isDownloaded(it) || OfflineStore.status[it] == OfflineStatus.Unavailable
                     }
@@ -905,13 +909,13 @@ private fun ContextHeader(
                             Toast.makeText(context, context.getString(R.string.download_notification_downloading), Toast.LENGTH_SHORT).show()
                         }
                     }
-                    if (!genreFiltered && SmartShuffle.canPlay(p.uri)) ImmersiveCircleButton(
+                    if (onSpotify && !genreFiltered && SmartShuffle.canPlay(p.uri)) ImmersiveCircleButton(
                         icon = Icons.Rounded.AutoAwesome,
                         contentDescription = stringResource(R.string.smart_shuffle_title),
                         onClick = onToggleSmart,
                         tint = if (smart) Immersive.Accent else Immersive.Text,
                     )
-                    if (moving != null) ImmersiveCircleButton(
+                    if (onSpotify && moving != null) ImmersiveCircleButton(
                         icon = Icons.Rounded.DragHandle,
                         contentDescription = stringResource(if (moving) R.string.done else R.string.edit_playlist_items_move_chip),
                         onClick = onMove,

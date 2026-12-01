@@ -86,7 +86,7 @@ class CliReceiver : BroadcastReceiver() {
                 put("durationMs", SongPlayer.getDuration())
                 // Who plays: the app's own player (an extension's stream, a download, a file) or the account's (Spotify's Web Player).
                 val local = com.music.spotui.di.LocalPlayer.active.value && !SongPlayer.routing
-                put("player", if (local) "local" else "account")
+                put("player", if (com.music.spotui.di.YtmWebPlayback.active) "ytmusic-web" else if (local) "local" else "account")
                 put("routing", SongPlayer.routing)
                 // The local player's own view: asked to play, and idle (stopped by an error), buffering, ready or ended.
                 if (com.music.spotui.di.LocalPlayer.active.value) {

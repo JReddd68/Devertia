@@ -101,6 +101,11 @@ fun PlaylistOptionsSheet(
     /** "Add to this playlist" (search and suggestions), on your own playlists. */
     onAddSongs: (() -> Unit)? = null,
 ) {
+    if (page.uri.startsWith("ytmusic:")) {
+        YtmItemMenu(com.music.spotui.data.entity.LibraryEntry(page.uri, page.name, page.ownerName, page.coverUri, true, uri = page.uri),
+            onDismiss, onChanged, onDeleted = onDeleted)
+        return
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun isMine() = com.music.spotui.data.api.ProfileCache.id?.let { page.ownerUri == "spotify:user:$it" } == true

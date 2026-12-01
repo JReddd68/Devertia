@@ -119,8 +119,8 @@ class TestControlReceiver : BroadcastReceiver() {
             // Debug: downloads one song (--es id <spotify id> --es title T --es artist A --ei ms <duration>)
             // through the download-source extensions, as the download button does.
             "download" -> com.music.spotui.data.offline.OfflineDownloader.enqueue(listOf(com.music.spotui.data.entity.SongsModel(
-                0, intent.getStringExtra("title").orEmpty(), "", intent.getStringExtra("artist").orEmpty(), "", "",
-                spotifyTrackId = intent.getStringExtra("id").orEmpty(), durationMs = intent.getIntExtra("ms", 0),
+                0, intent.getStringExtra("title").orEmpty(), "", intent.getStringExtra("artist").orEmpty(), "", intent.getStringExtra("id").orEmpty().takeIf { it.startsWith("ytmusic:") }?.let { "catalog:$it" }.orEmpty(),
+                spotifyTrackId = intent.getStringExtra("id").orEmpty().takeUnless { it.startsWith("ytmusic:") }.orEmpty(), durationMs = intent.getIntExtra("ms", 0),
             )))
             // Debug: plays the downloaded songs in the local player (--es id <spotify id> to start there).
             "playdownloaded" -> {

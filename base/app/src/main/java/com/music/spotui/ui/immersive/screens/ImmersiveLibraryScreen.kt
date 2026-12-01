@@ -154,7 +154,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
     val showsLoad by vm.followedShows.collectAsState()
     val followedShows = (showsLoad as? Response.Success)?.data.orEmpty()
     val context = LocalContext.current
-    LaunchedEffect(Unit) { ProfileCache.ensure(context) }
+    LaunchedEffect(com.music.spotui.di.YtmRuntime.chosen) { if (!com.music.spotui.di.YtmRuntime.chosen) ProfileCache.ensure(context) }
 
     // The first lists of the library load in the background, ready before a tap.
     LaunchedEffect((entries as? Response.Success)?.data?.take(8)?.map { it.spotifyId }) {
@@ -179,9 +179,9 @@ fun ImmersiveLibraryScreen(navController: NavController) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf(LibraryChip.ALL) }
-    val podcastsShown = com.music.spotui.data.api.Features.PODCASTS
-    LaunchedEffect(podcastsShown, kind) {
-        if (!podcastsShown && kind == LibraryChip.PODCASTS) kind = LibraryChip.ALL
+    val podcastsShown = com.music.spotui.data.api.Features.PODCASTS && !com.music.spotui.di.YtmRuntime.chosen
+    LaunchedEffect(podcastsShown, kind, com.music.spotui.di.YtmRuntime.chosen) {
+        if (!LibraryChips.supported(kind, com.music.spotui.di.YtmRuntime.chosen, podcastsShown)) kind = LibraryChip.ALL
         else if (podcastsShown && kind == LibraryChip.PODCASTS) vm.loadFollowedShows()
     }
 
@@ -302,7 +302,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
             )
             // The whole 44 dp slot takes the tap, not only the 36 dp disc in it.
             Box(
-                Modifier.size(44.dp).immersiveClickable(onClick = { showAccount = true }),
+                Modifier.size(44.dp).immersiveClickable(onClick = { if (com.music.spotui.di.YtmRuntime.chosen) navController.navigate(Routes.Settings.route) else showAccount = true }),
                 contentAlignment = Alignment.Center,
             ) {
                 AvatarDisc(
@@ -329,7 +329,7 @@ fun ImmersiveLibraryScreen(navController: NavController) {
 
 /** The library rows that hold songs rather than a playlist, for [LibraryChips.apply]. */
 private val LIBRARY_SONG_IDS = setOf(
-    Api.HomeCache.LIKED_SONGS_ID, Api.HomeCache.LOCAL_FILES_ID, Api.HomeCache.DOWNLOADS_ID,
+    Api.HomeCache.LIKED_SONGS_ID, com.music.spotui.data.api.YtmScreens.LIKED_MUSIC_URI, Api.HomeCache.LOCAL_FILES_ID, Api.HomeCache.DOWNLOADS_ID,
     com.music.spotui.radio.RadioFeaturePref.LIBRARY_ENTRY_ID,
 )
 
@@ -364,7 +364,7 @@ private fun libraryEntries(entries: Response<List<LibraryEntry>>): Pair<List<Lib
     val radioOn = com.music.spotui.radio.RadioFeaturePref.on
     val base = (entries as? Response.Success)?.data ?: emptyList()
     val localShown = com.music.spotui.data.preferences.LocalFilesPref.shown
-    val rootPinned = base.indexOfFirst { it.spotifyId == Api.HomeCache.LIKED_SONGS_ID } + (if (localShown) 2 else 1) +
+    val rootPinned = base.indexOfFirst { (it.spotifyId == Api.HomeCache.LIKED_SONGS_ID || it.uri == com.music.spotui.data.api.YtmScreens.LIKED_MUSIC_URI) } + (if (localShown) 2 else 1) +
         (if (radioOn) 1 else 0) + (if (hasDownloads) 1 else 0)
     val all = base.map {
         if (it.spotifyId == Api.HomeCache.LIKED_SONGS_ID) it.copy(name = likedName, subtitle = "") else it
@@ -381,7 +381,7 @@ private fun libraryEntries(entries: Response<List<LibraryEntry>>): Pair<List<Lib
         val downloads = LibraryEntry(
             spotifyId = Api.HomeCache.DOWNLOADS_ID, name = downloadsName, subtitle = "", coverUri = "", isPlaylist = true,
         )
-        val at = list.indexOfFirst { it.spotifyId == Api.HomeCache.LIKED_SONGS_ID } + 1
+        val at = list.indexOfFirst { (it.spotifyId == Api.HomeCache.LIKED_SONGS_ID || it.uri == com.music.spotui.data.api.YtmScreens.LIKED_MUSIC_URI) } + 1
         // The phone's own playlists: files of this phone, not on the account.
         val localLists = com.music.spotui.data.local.LocalPlaylists.list().map { p ->
             LibraryEntry(
@@ -459,7 +459,7 @@ private fun LibraryHeader(
             )
         }
         ImmersiveChipRow {
-            LibraryChipLabels.filter { it.first != LibraryChip.PODCASTS || com.music.spotui.data.api.Features.PODCASTS }.forEach { (k, label) ->
+            LibraryChipLabels.filter { LibraryChips.supported(it.first, com.music.spotui.di.YtmRuntime.chosen, com.music.spotui.data.api.Features.PODCASTS) }.forEach { (k, label) ->
                 ImmersiveChip(stringResource(label), selected = k == kind) { onKind(k) }
             }
         }

@@ -32,7 +32,9 @@ class YtmAccount(
         clientVersion = { page.pageInfo("clientVersion") ?: InnerTube.DEFAULT_CLIENT_VERSION },
         language = { page.pageInfo("hl") ?: language() }, country = { page.pageInfo("gl") ?: country() },
     )
-    val library = YtmLibrary(api)
+    val home = YtmHome(api)
+    val actions = YtmActions(api, home::changed)
+    val library = YtmLibrary(api, home = home)
     val metadata = YtmMetadata(api)
 
     suspend fun recommendations(): List<YtmParse.RecommendationShelf> = YtmParse.home(api.browse("FEmusic_home"))
@@ -49,6 +51,8 @@ class YtmAccount(
 
     /** Signs out: the session's cookies are deleted, the page is loaded again signed out. */
     suspend fun signOut() {
+        home.clear()
+        actions.clear()
         cookies.clear()
         _signedIn.value = false
         host.navigate(Ytm.HOME_URL)

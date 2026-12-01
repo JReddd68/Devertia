@@ -463,10 +463,8 @@ class MainActivity : AppCompatActivity() {
     private fun sessionConfirmed() {
         if (isFinishing) return
         loginProblem = false
-        com.music.spotui.data.preferences.AccountProviderPref.set(
-            applicationContext,
-            app.myspoti.api.account.AccountProviders.SPOTIFY,
-        )
+        // Background Spotify readiness must preserve the selected music account.
+        // Explicit Spotify sign-in selects it before opening the login page.
         if (com.music.spotui.di.SessionActions.signedOut.value || com.music.spotui.di.SessionActions.switching.value) {
             // Signed in again after a logout or an account switch, maybe as someone else: start the
             // screens over (a new activity also drops their view models).

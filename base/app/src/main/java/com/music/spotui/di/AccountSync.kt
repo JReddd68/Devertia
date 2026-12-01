@@ -284,7 +284,7 @@ object AccountSync {
         override val routing: Boolean get() = SongPlayer.routing
         /** The setting, for the chosen provider while its account is signed in (none: never). */
         override val enabled: Boolean get() = ConnectMirrorPref.on && when (provider) {
-            AccountProviders.YTMUSIC -> YtmRuntime.signedIn
+            AccountProviders.YTMUSIC -> YtmRuntime.signedIn && !YtmWebPlayback.active
             AccountProviders.NONE -> false
             else -> true
         }

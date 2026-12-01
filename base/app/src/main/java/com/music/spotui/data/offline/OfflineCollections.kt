@@ -94,10 +94,10 @@ object OfflineCollections {
     fun downloadSong(song: SongsModel, quality: com.music.spotui.data.preferences.DownloadQuality? = null) {
         // Episodes have no track id and their own downloader (PodcastDownloader): sending one
         // here would only be dropped, or worse, hit the track download path.
-        if (song.spotifyTrackId.isBlank() || episodeKeyOf(song) != null) return
+        if (OfflineSongKey.of(song).isBlank() || episodeKeyOf(song) != null) return
         // Kept only when the download can start: otherwise it would show as downloaded with no file.
         if (!OfflineDownloader.ready()) return
-        synchronized(lock) { singles += song.spotifyTrackId }
+        synchronized(lock) { singles += OfflineSongKey.of(song) }
         save()
         OfflineDownloader.enqueue(listOf(song), quality)
     }
@@ -118,7 +118,7 @@ object OfflineCollections {
     fun download(page: ContextPageModel, quality: com.music.spotui.data.preferences.DownloadQuality? = null) {
         // An episode in a list is not a track: it stays out of the collection, and the
         // list download never enqueues it (its own menu row is the way to download an episode).
-        val ids = page.tracks.map { it.spotifyTrackId }.filter { it.isNotBlank() && !isEpisodeKey(it) }.toSet()
+        val ids = page.tracks.map(OfflineSongKey::of).filter { it.isNotBlank() && !isEpisodeKey(it) }.toSet()
         // Marked downloaded only when the download can start (downloads on, a download extension).
         if (!OfflineDownloader.ready()) return
         collections[page.uri] = OfflineCollection(page.uri, page.type, page.name, ids, System.currentTimeMillis(), quality?.name.orEmpty())
@@ -150,13 +150,13 @@ object OfflineCollections {
         if (!page.complete) return
         // Episodes are never part of a downloaded list: they have their own queue and their
         // downloaded copies are kept by their own key, not by the list that shows them.
-        val songs = page.tracks.filter { it.spotifyTrackId.isNotBlank() && !isEpisodeKey(it.spotifyTrackId) }
-        val ids = songs.map { it.spotifyTrackId }.toSet()
+        val songs = page.tracks.filter { OfflineSongKey.of(it).isNotBlank() && !isEpisodeKey(OfflineSongKey.of(it)) }
+        val ids = songs.map(OfflineSongKey::of).toSet()
         val gone = c.trackIds - ids
         collections[page.uri] = c.copy(name = page.name, trackIds = ids, syncedAt = System.currentTimeMillis())
         save()
         keepPage(page)
-        val missing = songs.filter { !OfflineStore.isDownloaded(it.spotifyTrackId) && OfflineStore.status[it.spotifyTrackId] == null }
+        val missing = songs.filter { !OfflineStore.isDownloaded(OfflineSongKey.of(it)) && OfflineStore.status[OfflineSongKey.of(it)] == null }
         if (missing.isNotEmpty()) OfflineDownloader.enqueue(missing, com.music.spotui.data.preferences.DownloadQuality.saved(c.quality), auto = true)
         gone.filterNot { isKept(it) || isEpisodeKey(it) }.forEach { OfflineDownloader.remove(it) }
         if (missing.isNotEmpty() || gone.isNotEmpty()) Log.i(TAG, "${page.name}: +${missing.size} -${gone.size}")
@@ -218,7 +218,7 @@ object OfflineCollections {
 
     private suspend fun loadComplete(c: OfflineCollection): ContextPageModel? {
         val api = Graph.api
-        val id = c.uri.substringAfterLast(":")
+        val id = if (c.uri.startsWith("ytmusic:")) c.uri else c.uri.substringAfterLast(":")
         val flow = when (c.type) {
             "album" -> api.getAlbumPage(id, stored = false)
             "liked" -> api.getLikedPage()

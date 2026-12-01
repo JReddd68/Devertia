@@ -129,7 +129,7 @@ fun LibraryScreen(navController: NavController) {
     val account by libraryViewModel.account.collectAsState()
     var showAccount by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(Unit) { com.music.spotui.data.api.ProfileCache.ensure(context) }
+    androidx.compose.runtime.LaunchedEffect(com.music.spotui.di.YtmRuntime.chosen) { if (!com.music.spotui.di.YtmRuntime.chosen) com.music.spotui.data.api.ProfileCache.ensure(context) }
     // Spotify-style layout toggle: rows or a 3-column grid, persisted across runs.
     var gridView by remember { mutableStateOf(isLibraryGridView(context)) }
     var searchActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -201,7 +201,7 @@ fun LibraryScreen(navController: NavController) {
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(tone(0xFF3A3A3A))
-                    .clickable { showAccount = true },
+                    .clickable { if (com.music.spotui.di.YtmRuntime.chosen) navController.navigate(Routes.Settings.route) else showAccount = true },
                 contentAlignment = Alignment.Center
             ) {
                 val avatar = (account as? Response.Success)?.data?.imageUrl.orEmpty()
@@ -281,9 +281,9 @@ fun LibraryScreen(navController: NavController) {
         val followedArtists by libraryViewModel.followedArtists.collectAsState()
         val showsLoad by libraryViewModel.followedShows.collectAsState()
         val followedShows = (showsLoad as? Response.Success)?.data.orEmpty()
-        val podcastsShown = com.music.spotui.data.api.Features.PODCASTS
-        androidx.compose.runtime.LaunchedEffect(podcastsShown, chip) {
-            if (!podcastsShown && chip == com.music.spotui.data.local.LibraryChip.PODCASTS) chip = com.music.spotui.data.local.LibraryChip.ALL
+        val podcastsShown = com.music.spotui.data.api.Features.PODCASTS && !com.music.spotui.di.YtmRuntime.chosen
+        androidx.compose.runtime.LaunchedEffect(podcastsShown, chip, com.music.spotui.di.YtmRuntime.chosen) {
+            if (!com.music.spotui.data.local.LibraryChips.supported(chip, com.music.spotui.di.YtmRuntime.chosen, podcastsShown)) chip = com.music.spotui.data.local.LibraryChip.ALL
             else if (podcastsShown && chip == com.music.spotui.data.local.LibraryChip.PODCASTS) libraryViewModel.loadFollowedShows()
         }
         val refreshing by libraryViewModel.refreshing.collectAsState()
@@ -307,7 +307,7 @@ fun LibraryScreen(navController: NavController) {
                 val radioOn = com.music.spotui.radio.RadioFeaturePref.on
                 val radioName = stringResource(R.string.live_radio_title)
                 val rootPinned = ((entries as? Response.Success)?.data ?: emptyList())
-                    .indexOfFirst { it.spotifyId == Api.HomeCache.LIKED_SONGS_ID } + (if (com.music.spotui.data.preferences.LocalFilesPref.shown) 2 else 1) + (if (hasDownloads) 1 else 0) + (if (radioOn) 1 else 0)
+                    .indexOfFirst { (it.spotifyId == Api.HomeCache.LIKED_SONGS_ID || it.uri == com.music.spotui.data.api.YtmScreens.LIKED_MUSIC_URI) } + (if (com.music.spotui.data.preferences.LocalFilesPref.shown) 2 else 1) + (if (hasDownloads) 1 else 0) + (if (radioOn) 1 else 0)
                 val allEntries = ((entries as? Response.Success)?.data ?: emptyList()).map {
                     if (it.spotifyId == Api.HomeCache.LIKED_SONGS_ID) it.copy(name = likedName, subtitle = "") else it
                 }.let { list ->
@@ -325,7 +325,7 @@ fun LibraryScreen(navController: NavController) {
                     val downloads = com.music.spotui.data.entity.LibraryEntry(
                         spotifyId = Api.HomeCache.DOWNLOADS_ID, name = downloadsName, subtitle = "", coverUri = "", isPlaylist = true,
                     )
-                    val at = list.indexOfFirst { it.spotifyId == Api.HomeCache.LIKED_SONGS_ID } + 1
+                    val at = list.indexOfFirst { (it.spotifyId == Api.HomeCache.LIKED_SONGS_ID || it.uri == com.music.spotui.data.api.YtmScreens.LIKED_MUSIC_URI) } + 1
                     // Then the phone's own playlists (files of this phone, not on Spotify).
                     val localLists = com.music.spotui.data.local.LocalPlaylists.list().map { p ->
                         com.music.spotui.data.entity.LibraryEntry(
@@ -343,7 +343,7 @@ fun LibraryScreen(navController: NavController) {
                 val myId = com.music.spotui.data.api.ProfileCache.name?.let { com.music.spotui.data.api.ProfileCache.id }
                 val (chipEntries, chipArtists) = com.music.spotui.data.local.LibraryChips.apply(
                     chip, allEntries, followedArtists,
-                    setOf(Api.HomeCache.LIKED_SONGS_ID, Api.HomeCache.LOCAL_FILES_ID, Api.HomeCache.DOWNLOADS_ID,
+                    setOf(Api.HomeCache.LIKED_SONGS_ID, com.music.spotui.data.api.YtmScreens.LIKED_MUSIC_URI, Api.HomeCache.LOCAL_FILES_ID, Api.HomeCache.DOWNLOADS_ID,
                         com.music.spotui.radio.RadioFeaturePref.LIBRARY_ENTRY_ID),
                     myId, followedShows, setOf(Api.HomeCache.EPISODES_ID, Api.HomeCache.NEW_EPISODES_ID), podcastsShown,
                 )
@@ -388,7 +388,7 @@ private fun LibraryChipRow(chosen: com.music.spotui.data.local.LibraryChip, onTa
         com.music.spotui.data.local.LibraryChip.ALBUMS to R.string.library_chip_albums,
         com.music.spotui.data.local.LibraryChip.PODCASTS to R.string.library_chip_podcasts,
         com.music.spotui.data.local.LibraryChip.SONGS to R.string.library_chip_songs,
-    ).filter { it.first != com.music.spotui.data.local.LibraryChip.PODCASTS || com.music.spotui.data.api.Features.PODCASTS }
+    ).filter { com.music.spotui.data.local.LibraryChips.supported(it.first, com.music.spotui.di.YtmRuntime.chosen, com.music.spotui.data.api.Features.PODCASTS) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier

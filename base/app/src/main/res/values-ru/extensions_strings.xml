@@ -239,10 +239,12 @@
     <string name="why_source_http">HTTP %1$d</string>
     <string name="why_source_ms">%1$s · %2$d мс</string>
     <string name="why_source_none">Для этого трека пока нет записанных попыток расширений.</string>
-    <string name="why_source_none_chosen">Ни у одного источника его не было</string>
+    <string name="why_source_none_chosen">Не удалось найти аудио этого трека в доступных источниках</string>
     <string name="why_source_open_failed">Не удалось открыть за %1$d мс: %2$s</string>
     <string name="why_source_open_ok">Открыто за %1$d мс</string>
     <string name="why_source_skipped">пропущено: %1$s</string>
     <string name="why_source_title">Почему этот источник?</string>
     <string name="extensions_guide">Как установить расширения</string>
+    <string name="playback_no_audio_sources">Нет включённых источников аудио. Добавьте аудиорасширение в настройках или выберите аккаунт Spotify.</string>
+    <string name="playback_audio_sources_unavailable">Включённые источники аудио сейчас недоступны. Проверьте их состояние в настройках расширений.</string>
 </resources>

@@ -189,19 +189,74 @@ object YtmParse {
         return found.keys.mapNotNull(::row)
     }
 
-    /** Every card of an answer (grids and carousels), in order. */
-    data class RecommendationShelf(val title: String, val items: List<Item>)
+    /** A playlist's own rows and token. Section-list continuations can load suggestions instead. */
+    data class PlaylistSlice(val tracks: List<Track>, val continuation: String?)
 
-    fun home(answer: JsonElement): List<RecommendationShelf> {
-        val seen = mutableSetOf<String>()
-        return deep(answer, "musicCarouselShelfRenderer").mapNotNull { shelf ->
-            val title = text(shelf.o("header")?.o("musicCarouselShelfBasicHeaderRenderer")?.o("title")) ?: return@mapNotNull null
-            val items = shelf.a("contents").orEmpty().mapNotNull { entry ->
-                entry.o()?.let { it.o("musicResponsiveListItemRenderer")?.let(::row) ?: it.o("musicTwoRowItemRenderer")?.let(::twoRow) }
-            }.filter { seen.add(key(it)) }
-            if (items.isEmpty()) null else RecommendationShelf(title, items)
+    fun playlistSlice(answer: JsonElement): PlaylistSlice {
+        val shelves = deep(answer, "musicPlaylistShelfRenderer") + deep(answer, "musicPlaylistShelfContinuation")
+        val lists = if (shelves.isNotEmpty()) shelves.mapNotNull { it.a("contents") } else
+            deep(answer, "appendContinuationItemsAction").filterNot {
+                val target = it.s("targetId").orEmpty().lowercase()
+                "suggest" in target || "recommend" in target
+            }.mapNotNull { it.a("continuationItems") }
+        // Read direct playlist items only: nested menus and alternative renderers are not entries.
+        val tracks = lists.flatMap { entries -> entries.mapNotNull { entry ->
+            entry.o()?.o("musicResponsiveListItemRenderer")?.let(::row) as? Item.Song
+        } }.map { it.track }.distinctBy { it.uid?.takeIf(String::isNotBlank) ?: it.uri }
+        val next = shelves.firstNotNullOfOrNull { shelf ->
+            shelf.a("continuations")?.let { deep(it, "nextContinuationData").firstNotNullOfOrNull { c -> c.s("continuation") } }
+        } ?: lists.firstNotNullOfOrNull { entries ->
+            entries.firstNotNullOfOrNull { entry ->
+                entry.o()?.o("continuationItemRenderer")?.let { renderer ->
+                    deep(renderer, "continuationCommand").firstNotNullOfOrNull { it.s("token") }
+                        ?: deep(renderer, "nextContinuationData").firstNotNullOfOrNull { it.s("continuation") }
+                }
+            }
         }
+        return PlaylistSlice(tracks, next)
     }
+
+    /** Every card of an answer (grids and carousels), in order. */
+    data class RecommendationShelf(
+        val title: String,
+        val items: List<Item>,
+        val speedDial: Boolean = false,
+        val pinnedUris: Set<String> = emptySet(),
+        val artwork: Map<String, List<Image>> = emptyMap(),
+        val browseId: String? = null,
+        val browseParams: String? = null,
+        val subtitle: String = "",
+        val profileImages: List<Image> = emptyList(),
+    )
+
+    fun home(answer: JsonElement): List<RecommendationShelf> =
+        deep(answer, "musicCarouselShelfRenderer").mapNotNull { shelf ->
+            val header = shelf.o("header")?.o("musicCarouselShelfBasicHeaderRenderer")
+            val title = text(header?.o("title")) ?: return@mapNotNull null
+            // This shelf is the web counterpart of the mobile app's Speed dial. Match its
+            // endpoint, not a translated title or a particular pinned playlist.
+            val speedDial = deep(header, "browseEndpoint").any { it.s("browseId") == "FEmusic_listen_again" }
+            val more = header?.o("moreContentButton")?.o("buttonRenderer")?.o("navigationEndpoint")?.o("browseEndpoint")
+                ?: runs(header?.o("title")).firstOrNull()?.o("navigationEndpoint")?.o("browseEndpoint")
+            val pinned = mutableSetOf<String>()
+            val artwork = mutableMapOf<String, List<Image>>()
+            val parsed = shelf.a("contents").orEmpty().mapNotNull { entry ->
+                val renderer = entry.o()?.let { it.o("musicResponsiveListItemRenderer") ?: it.o("musicTwoRowItemRenderer") }
+                    ?: return@mapNotNull null
+                val item = (if (entry.o()?.o("musicResponsiveListItemRenderer") != null) row(renderer) else twoRow(renderer))
+                    ?: return@mapNotNull null
+                // The default action describes the current state: KEEP_OFF removes an
+                // existing pin; toggledIcon is the opposite action, not the current pin.
+                if (deep(renderer, "toggleMenuServiceItemRenderer").any { it.o("defaultIcon")?.s("iconType") == "KEEP_OFF" })
+                    pinned += key(item)
+                images(renderer.o("thumbnailRenderer") ?: renderer.o("thumbnail")).takeIf { it.isNotEmpty() }?.let { artwork[key(item)] = it }
+                item
+            }
+            val items = if (speedDial) parsed else parsed.distinctBy(::key)
+            // Repeated items in different shelves are intentional, including pinned cards.
+            if (items.isEmpty()) null else RecommendationShelf(title, items, speedDial, pinned, artwork,
+                more?.s("browseId"), more?.s("params"), text(header?.o("strapline")).orEmpty(), images(header?.o("thumbnail")))
+        }
 
     fun cards(answer: JsonElement): List<Item> = deep(answer, "musicTwoRowItemRenderer").mapNotNull(::twoRow)
 

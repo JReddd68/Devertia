@@ -31,8 +31,8 @@ import kotlinx.coroutines.flow.SharedFlow
  * [sessionUrls]. It relays the page script's messages (`window.MyspotiHost.postMessage`, a web message
  * listener taken only from [origin]'s main frame) and says when a page finished loading.
  *
- * Unlike Spotify's page it blocks, rewrites and hides nothing: no request is refused, and the page
- * sees its real visibility (a hidden view is hidden to it), so what the provider does with a hidden
+ * An optional [documentStartScript] filters provider-specific player responses before the site
+ * reads them. The host itself refuses no requests. The page sees its real visibility (a hidden view is hidden to it), so what the provider does with a hidden
  * page on the user's plan is what happens. Its media is unheard from the first play of each document
  * (a volume of 0.001, never "muted": Chromium pauses muted media of a hidden page), before the page
  * script is in. A page whose renderer dies is made again at once and loads [origin] ([gone]): the
@@ -45,6 +45,7 @@ class HiddenPageHost(
     private val origin: String,
     private val sessionUrls: List<String>,
     private val userAgent: String?,
+    private val documentStartScript: String? = null,
 ) : PageHost, SessionCookies {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -77,7 +78,8 @@ class HiddenPageHost(
         if (multiProfile) ProfileStore.getInstance().getOrCreateProfile(profile).cookieManager else CookieManager.getInstance()
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun create(): WebView = WebView(android.content.MutableContextWrapper(appContext)).apply {
+    private fun create(): WebView = AwakeWebView(android.content.MutableContextWrapper(appContext)).apply {
+        setAwake(audibleView)
         useProfile(this)
         settings.apply {
             javaScriptEnabled = true
@@ -90,10 +92,13 @@ class HiddenPageHost(
         cookies().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
         channel = exposeChannel(this)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(this, QUIET_MEDIA, setOf(origin))
+            WebViewCompat.addDocumentStartJavaScript(this, QUIET_MEDIA + "\n" + documentStartScript.orEmpty(), setOf(origin))
         }
         webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                if (url.startsWith(origin) && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    documentStartScript?.let { view.evaluateJavascript(it, null) }
+                }
                 channel?.let { it.newPage(); view.evaluateJavascript(it.shim(), null) }
             }
 
@@ -191,12 +196,24 @@ class HiddenPageHost(
      * Keeps the page in [container] as a 1 px INVISIBLE view: attached to a window (a WebView that
      * never was runs no media), hidden for real.
      */
+    private var audibleView = false
+
+    /** Audible account playback needs an attached, visible media view; it occupies only one pixel. */
+    fun setPlaybackVisible(on: Boolean) = main.post {
+        if (audibleView == on) return@post
+        audibleView = on
+        (_view as? AwakeWebView)?.setAwake(on)
+        _view?.let { v -> v.visibility = if (on) View.VISIBLE else View.INVISIBLE; v.alpha = if (on) 0.01f else 1f }
+    }
+
     fun attach(container: ViewGroup) = main.post {
         this.container = container
         val v = view
         (v.parent as? ViewGroup)?.removeView(v)
         container.addView(v, ViewGroup.LayoutParams(1, 1))
-        v.visibility = View.INVISIBLE
+        (v as? AwakeWebView)?.setAwake(audibleView)
+        v.visibility = if (audibleView) View.VISIBLE else View.INVISIBLE
+        v.alpha = if (audibleView) 0.01f else 1f
         v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         v.isFocusable = false
     }
@@ -250,10 +267,11 @@ class HiddenPageHost(
             (() => {
               if (window.__mspQuietHook) return;
               window.__mspQuietHook = true;
+              window.__mspAudible = false;
               const hold = el => {
                 if (el.__mspQuiet) return;
                 el.__mspQuiet = true;
-                const quiet = () => { if (el.volume > 0.001) el.volume = 0.001; };
+                const quiet = () => { if (!window.__mspAudible && el.volume > 0.001) el.volume = 0.001; };
                 el.addEventListener('volumechange', quiet);
                 el.addEventListener('playing', quiet);
                 quiet();

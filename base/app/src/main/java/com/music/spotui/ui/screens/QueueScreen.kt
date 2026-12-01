@@ -74,7 +74,7 @@ fun QueueScreen(navController: NavController) {
     val upcoming = remember(q.nextUp, term) { q.nextUp.filter(::matches) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val saveableTrackIds = remember(q.current, q.queued, q.nextUp) {
-        (listOfNotNull(q.current?.spotifyTrackId) + q.queued.map { it.song.spotifyTrackId } + q.nextUp.map { it.song.spotifyTrackId })
+        (listOfNotNull(q.current?.let { com.music.spotui.ui.components.queueSaveKey(it) }) + q.queued.map { com.music.spotui.ui.components.queueSaveKey(it.song) } + q.nextUp.map { com.music.spotui.ui.components.queueSaveKey(it.song) })
             .map { it.trim() }
             .filter { it.isNotBlank() }
             .distinct()
@@ -89,16 +89,13 @@ fun QueueScreen(navController: NavController) {
         val defaultName = SongPlayer.nowPlaying.value.contextName.ifBlank { stringResource(R.string.action_queue_label) }
         com.music.spotui.ui.components.SaveQueueDialog(
             initialName = defaultName,
-            currentId = q.current?.spotifyTrackId,
-            queuedIds = q.queued.map { it.song.spotifyTrackId },
-            nextUpIds = q.nextUp.map { it.song.spotifyTrackId },
+            currentId = q.current?.let { com.music.spotui.ui.components.queueSaveKey(it) },
+            queuedIds = q.queued.map { com.music.spotui.ui.components.queueSaveKey(it.song) },
+            nextUpIds = q.nextUp.map { com.music.spotui.ui.components.queueSaveKey(it.song) },
             onDismiss = { saveDialogOpen = false },
         ) { name, ids ->
             saveDialogOpen = false
-            com.music.spotui.data.api.SpotifySync.createPlaylistWithTracks(context, name, ids) { ok ->
-                val msg = context.getString(if (ok) R.string.save_queue_saved else R.string.save_queue_failed, name)
-                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-            }
+            com.music.spotui.ui.components.saveQueuePlaylist(context, name, ids)
         }
     }
 
@@ -178,7 +175,9 @@ fun QueueScreen(navController: NavController) {
             },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
         )
-        com.music.spotui.ui.components.QueueMoodChipStrip(
+        if (com.music.spotui.di.YtmRuntime.chosen) com.music.spotui.ui.components.YtmQueueFilters(
+            immersive = false, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        else com.music.spotui.ui.components.QueueMoodChipStrip(
             activeMood = activeMood,
             busy = moodBusy,
             immersive = false,
@@ -226,13 +225,17 @@ fun QueueScreen(navController: NavController) {
                 }
             }
             if (upcoming.isNotEmpty()) {
-                item(key = "heading-next") { QueueHeader(stringResource(R.string.next_up), animatedRow()) }
+                item(key = "heading-next") { QueueHeader(q.nextUpLabel.ifBlank { stringResource(R.string.next_up) }, animatedRow()) }
                 itemsIndexed(upcoming, key = { i, _ -> keys[queued.size + i] }) { _, item ->
                     Box(animatedRow()) {
                         SwipeRemove(item) { QueueRow(song = item.song, highlight = false, onClick = { SongPlayer.skipTo(item) }) }
                     }
                 }
             }
+            if (q.loadingMore || q.recommendationsFailed) item(key = "ytm-radio-status") {
+                com.music.spotui.ui.components.YtmRadioQueueStatus(q.loadingMore, Modifier.padding(16.dp))
+            }
+
         }
     }
 }

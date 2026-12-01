@@ -175,7 +175,7 @@ class ContextViewModel(
                         recent[key] = shown
                         // The hearts are known before the page opens.
                         val p = shown.data
-                        if (p.type != "liked" && p.type != "liked-artist") SongPlayer.libraryContains(
+                        if (!p.uri.startsWith("ytmusic:") && p.type != "liked" && p.type != "liked-artist") SongPlayer.libraryContains(
                             p.tracks.mapNotNull { s -> s.spotifyTrackId.takeIf { it.isNotBlank() }?.let { "spotify:track:$it" } } + p.uri)
                         // The header's cover (the big one) is on storage before the page draws it.
                         if (p.coverUri.startsWith("http") && !com.music.spotui.data.DataSaver.metered)
@@ -279,10 +279,11 @@ class ContextViewModel(
             // Fetched ahead (PagePrefetch) or opened before, on storage: shown whole at once.
             var fromDisk = false
             // A list downloaded as a whole opens offline: its kept page, the network refreshing it behind.
-            val offlineUri = when (type) { "album", "playlist" -> "spotify:$type:$id"; "liked" -> "spotify:collection:tracks"; else -> null }
+            val youtubeMusic = id.startsWith("ytmusic:") || (type == "liked" && com.music.spotui.di.YtmRuntime.chosen)
+            val offlineUri = if (youtubeMusic) null else when (type) { "album", "playlist" -> "spotify:$type:$id"; "liked" -> "spotify:collection:tracks"; else -> null }
             if (_page.value !is Response.Success && offlineUri != null)
                 com.music.spotui.data.offline.OfflineCollections.offlinePage(offlineUri)?.let { fromDisk = true; _page.value = Response.Success(it) }
-            if (_page.value !is Response.Success && type == "playlist")
+            if (!youtubeMusic && _page.value !is Response.Success && type == "playlist")
                 com.music.spotui.data.api.ScreenCache.page(id).read()?.let { fromDisk = true; _page.value = Response.Success(it) }
             val force = fresh.also { fresh = false }
             val flow = when (type) {
@@ -293,7 +294,7 @@ class ContextViewModel(
                 else -> api.getPlaylistPage(id, force = force)
             }
             // Liked Songs: a like or unlike anywhere puts the list right at once.
-            if (type == "liked") {
+            if (type == "liked" && !youtubeMusic) {
                 fun show(songs: List<SongsModel>) {
                     val current = (_page.value as? Response.Success)?.data ?: return
                     val updated = Response.Success(current.copy(
@@ -351,6 +352,7 @@ class ContextViewModel(
     }
 
     private fun refreshSaved(p: ContextPageModel) = viewModelScope.launch {
+        if (p.uri.startsWith("ytmusic:")) return@launch
         if (p.type == "liked" || p.type == "liked-artist") {
             // Everything here is liked by definition.
             savedUris.value = p.tracks.map { "spotify:track:${it.spotifyTrackId}" }.toSet()
@@ -425,6 +427,7 @@ class ContextViewModel(
     }
 
     fun toggleContextSaved(p: ContextPageModel) {
+        if (p.uri.startsWith("ytmusic:")) return
         val on = !(SongPlayer.library[p.uri] ?: contextSaved.value)
         com.music.spotui.di.Haptics.toggle(on)
         contextSaved.value = on
@@ -513,6 +516,10 @@ class ContextViewModel(
     private var playedSort = TrackOrder()
 
     fun play(p: ContextPageModel, song: SongsModel, sort: TrackOrder = TrackOrder(), forceOrder: Boolean = false) {
+        if (com.music.spotui.di.YtmRuntime.chosen && song.url.startsWith("catalog:ytmusic:track:")) {
+            com.music.spotui.di.YtmWebPlayback.start(song.url, sort.apply(p.tracks), p.uri, p.name, shuffle = state.shuffle.value)
+            return
+        }
         playedSort = sort
         // Local files of the playlist (Spotify holds their tags only): one found on this device
         // plays from there, with the other such files of the list; one not found cannot play,
@@ -744,6 +751,9 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     )
     savedInSong?.let { sel ->
         com.music.spotui.ui.components.SavedInSheet(song = sel, context = context, onDismiss = { savedInSong = null })
+    }
+    androidx.compose.runtime.LaunchedEffect(p.uri) {
+        if (p.uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.home.version.drop(1).collect { vm.reload() }
     }
     menuSong?.let { sel ->
         val inPlaylist = p.type == "playlist"
@@ -1026,7 +1036,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                                         .size(24.dp),
                                 )
                             }
-                            if (p.type == "playlist" || (onSpotify && (p.type == "album" || p.type == "liked" || p.type == "liked-artist"))) {
+                            if (onSpotify && p.type in setOf("playlist", "album", "liked", "liked-artist")) {
                                 Icon(Icons.Default.MoreVert, stringResource(R.string.content_description_context_menu), tint = AppText.copy(alpha = 0.8f),
                                     modifier = Modifier.size(com.music.spotui.ui.components.MinTouch).pressable(0.9f) { if (p.type == "playlist") playlistMenu = true else albumMenu = true }
                                         .wrapContentSize().size(26.dp))
@@ -1214,7 +1224,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                 song = song,
                 showCover = p.type != "album",
                 isCurrent = song.id == currentSongId,
-                saved = com.music.spotui.di.trackSaved(song.spotifyTrackId, saved),
+                saved = com.music.spotui.di.trackSaved(song, saved),
                 offline = com.music.spotui.data.offline.OfflineStore.statusOf(song.spotifyTrackId),
                 addedBy = vm.adders.value.let { a -> a["row:" + song.rowUid] ?: a["song:" + song.spotifyTrackId] },
                 onClick = { dismissKeyboard(); if (selectedGenre == null && SmartShuffle.on.value == p.uri) vm.playSmart(p, song) else playGenreSong(song) },

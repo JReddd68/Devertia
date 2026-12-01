@@ -75,7 +75,7 @@ object OfflineDownloader {
 
         companion object {
             fun of(s: SongsModel) = Request(
-                trackId = s.spotifyTrackId, title = s.title, artist = s.singer, album = s.album,
+                trackId = OfflineSongKey.of(s), title = s.title, artist = s.singer, album = s.album,
                 albumId = s.albumId, durationMs = s.durationMs.toLong(), coverUrl = s.coverUri,
             )
             fun fromJson(o: JSONObject) = Request(
@@ -165,7 +165,7 @@ object OfflineDownloader {
         val q = quality?.let { com.music.spotui.data.preferences.DownloadQuality.saved(it.name) }?.name.orEmpty()
         // Episodes go to PodcastDownloader: their id is no track id, so the download-source lookup
         // would 404 (or worse, match an unrelated recording by title).
-        enqueueAll(songs.filter { it.spotifyTrackId.isNotBlank() && !isEpisodeKey(it.spotifyTrackId) }.map { Request.of(it).copy(quality = q) })
+        enqueueAll(songs.filter { OfflineSongKey.of(it).isNotBlank() && !isEpisodeKey(OfflineSongKey.of(it)) }.map { Request.of(it).copy(quality = q) })
     }
 
     private fun enqueueAll(list: List<Request>) {
@@ -317,7 +317,7 @@ object OfflineDownloader {
         val tmp = OfflineStore.tmpDir
         val audioTmp = File(tmp, "${r.trackId}.part")
         try {
-            val meta = spotifyMeta(r)
+            val meta = trackMeta(r)
             Log.i(TAG, "${meta.title}: isrc=${meta.isrc ?: "-"}")
 
             // ── The files the download-source extensions give, tried in their order; each one
@@ -443,7 +443,7 @@ object OfflineDownloader {
      * meanwhile are tried. Unavailable when no extension has a file, or none of them could be used.
      */
     private suspend fun resolveAndFetch(r: Request, meta: Meta, out: File, quality: com.music.spotui.data.preferences.DownloadQuality): Fetched {
-        val track = com.music.spotui.extensions.Extensions.trackInfo(r.trackId, meta.title, meta.artist, meta.album, meta.durationMs, meta.coverUrl)
+        val track = com.music.spotui.extensions.Extensions.trackInfo(meta.lookupId ?: r.trackId, meta.title, meta.artist, meta.album, meta.durationMs, meta.coverUrl, uri = meta.lookupUri)
             .copy(isrc = meta.isrc)
         val seen = mutableListOf<String>()
         var tried = 0
@@ -581,7 +581,32 @@ object OfflineDownloader {
     private data class Meta(
         val title: String, val artist: String, val album: String, val albumId: String,
         val durationMs: Long, val coverUrl: String, val isrc: String?,
+        val lookupId: String? = null, val lookupUri: String? = null,
     )
+
+    /** Keep YTM's identity and tags; existing Spotify-based sources can find the same recording. */
+    private suspend fun trackMeta(r: Request): Meta {
+        val uri = OfflineSongKey.ytmUri(r.trackId) ?: return spotifyMeta(r)
+        val original = if (r.title.isBlank() || r.artist.isBlank() || r.durationMs <= 0)
+            com.music.spotui.di.YtmRuntime.account.metadata.track(uri) else null
+        val title = r.title.ifBlank { original?.name.orEmpty() }
+        val artist = r.artist.ifBlank { original?.artists?.joinToString(", ") { it.name }.orEmpty() }
+        if (title.isBlank() || artist.isBlank()) throw Unavailable("no track metadata")
+        val match = try {
+            withTimeoutOrNull(15_000) { com.music.spotui.data.catalog.CatalogRuntime.spotifyTrackFor(uri) }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { null }
+        val lookupId = match?.first
+        val isrc = if (lookupId == null) null else try {
+            withTimeoutOrNull(5_000) { app.myspoti.host.android.MyspotiRuntime.spotify.catalog.isrc("spotify:track:$lookupId") }
+                ?.let(::normalizeIsrc)
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { null }
+        return Meta(title, artist, r.album.ifBlank { original?.album?.name.orEmpty() }, r.albumId,
+            r.durationMs.takeIf { it > 0 } ?: original?.durationMs ?: 0,
+            r.coverUrl.ifBlank { original?.album?.images?.maxByOrNull { it.width ?: 0 }?.url.orEmpty() }, isrc,
+            lookupId, lookupId?.let { "spotify:track:$it" } ?: uri)
+    }
 
     /** The request, completed by Spotify's track (ISRC, and anything the list lacked). */
     private suspend fun spotifyMeta(r: Request): Meta {

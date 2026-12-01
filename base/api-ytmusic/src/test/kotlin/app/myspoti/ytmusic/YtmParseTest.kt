@@ -33,6 +33,32 @@ class YtmParseTest {
         assertEquals("TOKEN-PAGE-2", YtmParse.continuation(a))
     }
 
+    @Test fun `playlist excludes doubled recommended rows and their continuation tokens`() {
+        val answer = fixture("playlist-with-suggestions")
+        val slice = YtmParse.playlistSlice(answer)
+        assertEquals(listOf("Song One", "Song Two"), slice.tracks.map { it.name })
+        assertNull(slice.continuation)
+        // A section-list continuation of an empty playlist may contain only suggestions.
+        val suggestions = YtmParse.deep(answer, "musicShelfRenderer").single()
+        val continuation = JsonObject(mapOf("continuationContents" to JsonObject(mapOf(
+            "sectionListContinuation" to JsonObject(mapOf("contents" to kotlinx.serialization.json.JsonArray(listOf(
+                JsonObject(mapOf("musicShelfRenderer" to suggestions))))))))))
+        assertTrue(YtmParse.playlistSlice(continuation).tracks.isEmpty())
+        assertNull(YtmParse.playlistSlice(continuation).continuation)
+    }
+
+    @Test fun `playlist keeps intentional repeated recordings with distinct membership ids`() {
+        val row = YtmParse.deep(fixture("liked"), "musicResponsiveListItemRenderer").first()
+        val again = JsonObject(row + ("playlistItemData" to JsonObject(mapOf(
+            "videoId" to kotlinx.serialization.json.JsonPrimitive("vidAAAAAAA1"),
+            "playlistSetVideoId" to kotlinx.serialization.json.JsonPrimitive("another-set-id")))))
+        val contents = kotlinx.serialization.json.JsonArray(listOf(row, row, again).map {
+            JsonObject(mapOf("musicResponsiveListItemRenderer" to it))
+        })
+        val answer = JsonObject(mapOf("musicPlaylistShelfRenderer" to JsonObject(mapOf("contents" to contents))))
+        assertEquals(listOf("set1", "another-set-id"), YtmParse.playlistSlice(answer).tracks.map { it.uid })
+    }
+
     @Test fun `home preserves shelf title and removes repeated recommendations`() {
         val row = YtmParse.deep(fixture("liked"), "musicResponsiveListItemRenderer").first()
         val wrapped = JsonObject(mapOf("musicResponsiveListItemRenderer" to row))
@@ -41,6 +67,23 @@ class YtmParseTest {
         val result = YtmParse.home(JsonObject(mapOf("musicCarouselShelfRenderer" to carousel))).single()
         assertEquals("Quick picks", result.title)
         assertEquals("Song One", (result.items.single() as Item.Song).track.name)
+    }
+
+    @Test
+    fun `speed dial keeps server order, all cards and pins on any kind of item`() {
+        val shelves = YtmParse.home(fixture("home-speed-dial"))
+        assertEquals(2, shelves.size)
+        assertFalse(shelves[0].speedDial)
+        val dial = shelves[1]
+        assertTrue(dial.speedDial)
+        assertEquals("Localized server title", dial.title)
+        assertEquals(27, dial.items.size)
+        assertEquals("Song0", (dial.items[0] as Item.Song).track.name)
+        assertEquals("ytmusic:album:MPREb_albumX", (dial.items[1] as Item.AlbumItem).album.uri)
+        assertEquals("ytmusic:playlist:LM", (dial.items[2] as Item.PlaylistItem).playlist.uri)
+        assertEquals(setOf("ytmusic:album:MPREb_albumX", "ytmusic:playlist:PLroadmix0001"), dial.pinnedUris)
+        assertEquals("https://example.invalid/Song0.jpg", dial.artwork["ytmusic:track:vidAAAAAAA1"]!!.single().url)
+        assertEquals((shelves[0].items.single() as Item.AlbumItem).album.uri, (dial.items[1] as Item.AlbumItem).album.uri)
     }
 
     @Test fun `a continuation answer, without podcast episodes`() {

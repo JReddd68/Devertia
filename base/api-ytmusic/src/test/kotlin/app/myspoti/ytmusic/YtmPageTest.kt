@@ -28,6 +28,10 @@ class YtmPageTest {
         val calls = ArrayList<String>()
         var video: String? = null
         var paused = true
+        var emitStateOnLoad = true
+        var reloadOnResume = false
+        var resumeDelayMs = 0L
+        var ignoreResumeCount = 0
         var pos = 0L
         private var gen = 0
         private val call = Regex("""MyspotiPage\.call\((\d+), "(\w+)", (\{.*?\})\)""")
@@ -39,7 +43,7 @@ class YtmPageTest {
             if (script.startsWith("window.__mspPageGen = ")) {
                 gen = script.removePrefix("window.__mspPageGen = ").substringBefore(';').toInt()
                 post("""{"type":"ready","page":$gen,"signedIn":$signedIn,"clientVersion":"1.2.3"}""")
-                if (video != null) state()
+                if (video != null && emitStateOnLoad) state()
                 return
             }
             val m = call.find(script) ?: return
@@ -47,6 +51,10 @@ class YtmPageTest {
             val args = Json.parseToJsonElement(rawArgs).jsonObject
             calls += method + (args["ms"]?.jsonPrimitive?.longOrNull?.let { " $it" } ?: args["videoId"]?.jsonPrimitive?.content?.let { " $it" } ?: "")
             when (method) {
+                "state" -> {
+                    post("""{"type":"result","id":$id,"ok":true,"value":{"trackId":${video?.let { "\"$it\"" } ?: "null"},"paused":$paused,"buffering":false,"positionMs":$pos,"durationMs":200000,"ad":false,"at":${now()}}}""")
+                    return
+                }
                 "open" -> if (inApp) {
                     // The web app's own navigation: the song comes on the same page, no load.
                     scope.launch { delay(1_000); video = args["videoId"]!!.jsonPrimitive.content; paused = false; pos = 0; state() }
@@ -54,7 +62,16 @@ class YtmPageTest {
                     return
                 } else scope.launch { delay(1_000); video = args["videoId"]!!.jsonPrimitive.content; paused = false; pos = 0; loads.emit("https://music.youtube.com/watch") }
                 "seek" -> { pos = args["ms"]!!.jsonPrimitive.longOrNull!!; state() }
-                "resume" -> { paused = false; state() }
+                "resume" -> {
+                    if (reloadOnResume) {
+                        reloadOnResume = false
+                        scope.launch { loads.emit(Ytm.HOME_URL) }
+                        return
+                    }
+                    if (ignoreResumeCount > 0) { ignoreResumeCount--; paused = true; state() }
+                    else if (resumeDelayMs > 0) scope.launch { delay(resumeDelayMs); paused = false; state() }
+                    else { paused = false; state() }
+                }
                 "pause" -> { paused = true; state() }
             }
             post("""{"type":"result","id":$id,"ok":true,"value":true}""")
@@ -76,7 +93,7 @@ class YtmPageTest {
         val played = async { page.play("vidAAAAAAA1") { 42_000 } }
         runCurrent(); advanceTimeBy(1_500); runCurrent()
         played.await()
-        assertEquals(listOf("open vidAAAAAAA1", "seek 42000", "resume"), host.calls)
+        assertEquals(listOf("state", "open vidAAAAAAA1", "seek 42000", "resume"), host.calls)
         assertEquals(gen, bridge.generation, "no page load")
         assertEquals("vidAAAAAAA1", page.state.value?.trackId)
     }
@@ -91,7 +108,7 @@ class YtmPageTest {
         val played = async { page.play("vidAAAAAAA1") { 42_000 } }
         runCurrent(); advanceTimeBy(1_500); runCurrent()
         played.await()
-        assertEquals(listOf("open vidAAAAAAA1", "seek 42000", "resume"), host.calls)
+        assertEquals(listOf("state", "open vidAAAAAAA1", "seek 42000", "resume"), host.calls)
         assertEquals("vidAAAAAAA1", page.state.value?.trackId)
         // The same song again: no load, only kept in step.
         host.calls.clear()
@@ -117,4 +134,78 @@ class YtmPageTest {
         val s = YtmPage.parseState(Json.parseToJsonElement("""{"trackId":"vidAAAAAAA1","paused":false,"buffering":true,"positionMs":1200,"durationMs":5000,"ad":true,"at":10}"""))!!
         assertEquals("vidAAAAAAA1", s.trackId); assertTrue(s.buffering); assertTrue(s.ad); assertEquals(1200, s.positionAt(99_999))
     }
+    @Test fun `audible ownership is restored after reload and disabled before mirror reuse`() = runTest {
+        val host = FakePage(backgroundScope, { testScheduler.currentTime })
+        val page = YtmPage(host, app.myspoti.web.PageBridge(host, YtmPage.SCRIPT, backgroundScope), backgroundScope)
+        runCurrent()
+        host.loads.emit(Ytm.HOME_URL); runCurrent()
+        assertTrue(host.calls.none { it == "audio" }, "mirroring stays silent by default")
+        page.setAudible(true)
+        host.calls.clear()
+        host.loads.emit(Ytm.HOME_URL); runCurrent()
+        assertTrue(host.calls.any { it == "audio" }, "audible mode is restored on the new document")
+        page.setAudible(false)
+        host.calls.clear()
+        host.loads.emit(Ytm.HOME_URL); runCurrent()
+        assertTrue(host.calls.none { it == "audio" }, "mirror reuse must not restore audible mode")
+    }
+    @Test fun `reannounced page reads its current song instead of navigating again`() = runTest {
+        val host = FakePage(backgroundScope, { testScheduler.currentTime }, inApp = true)
+        val page = YtmPage(host, app.myspoti.web.PageBridge(host, YtmPage.SCRIPT, backgroundScope), backgroundScope, wallClock = { testScheduler.currentTime })
+        runCurrent()
+        host.video = "vidAAAAAAA1"
+        host.pos = 42_000
+        host.emitStateOnLoad = false
+        host.loads.emit(Ytm.HOME_URL); runCurrent()
+        page.play("vidAAAAAAA1") { 42_000 }
+        assertEquals(listOf("state", "want vidAAAAAAA1", "resume"), host.calls)
+        assertEquals("vidAAAAAAA1", page.state.value?.trackId)
+    }
+    @Test fun `a resume superseded by navigation retries on the ready document`() = runTest {
+        val host = FakePage(backgroundScope, { testScheduler.currentTime }, inApp = true)
+        val page = YtmPage(host, app.myspoti.web.PageBridge(host, YtmPage.SCRIPT, backgroundScope), backgroundScope, wallClock = { testScheduler.currentTime })
+        runCurrent()
+        host.video = "vidAAAAAAA1"
+        host.reloadOnResume = true
+        host.loads.emit(Ytm.HOME_URL); runCurrent()
+        val played = async { page.play("vidAAAAAAA1") { 0 } }
+        runCurrent(); advanceTimeBy(500); runCurrent()
+        played.await()
+        assertFalse(page.state.value!!.paused)
+        assertTrue(host.calls.count { it == "resume" } >= 2)
+        assertTrue(host.calls.none { it.startsWith("open") || it.startsWith("navigate") })
+    }
+    @Test fun `play waits for media to start rather than the resume command acknowledgement`() = runTest {
+        val host = FakePage(backgroundScope, { testScheduler.currentTime }, inApp = true)
+        val page = YtmPage(host, app.myspoti.web.PageBridge(host, YtmPage.SCRIPT, backgroundScope), backgroundScope,
+            wallClock = { testScheduler.currentTime })
+        runCurrent()
+        host.video = "vidAAAAAAA1"
+        host.resumeDelayMs = 700
+        host.loads.emit(Ytm.HOME_URL); runCurrent()
+        val played = async { page.play("vidAAAAAAA1") { 0 } }
+        runCurrent()
+        assertFalse(played.isCompleted, "a paused state is not a successful start")
+        advanceTimeBy(699); runCurrent()
+        assertFalse(played.isCompleted)
+        advanceTimeBy(1); runCurrent()
+        played.await()
+        assertFalse(page.state.value!!.paused)
+    }
+
+    @Test fun `a resume ignored during cueing is retried until playback actually starts`() = runTest {
+        val host = FakePage(backgroundScope, { testScheduler.currentTime }, inApp = true)
+        val page = YtmPage(host, app.myspoti.web.PageBridge(host, YtmPage.SCRIPT, backgroundScope), backgroundScope,
+            wallClock = { testScheduler.currentTime })
+        runCurrent()
+        host.video = "vidAAAAAAA1"
+        host.ignoreResumeCount = 1
+        host.loads.emit(Ytm.HOME_URL); runCurrent()
+        val played = async { page.play("vidAAAAAAA1") { 0 } }
+        runCurrent(); advanceTimeBy(1_501); runCurrent()
+        played.await()
+        assertFalse(page.state.value!!.paused)
+        assertEquals(2, host.calls.count { it == "resume" })
+    }
+
 }

@@ -184,6 +184,11 @@ fun AddCollectionToPlaylistSheet(sourceUri: String, title: String, onDismiss: ()
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlbumOptionsSheet(albumUri: String, name: String, known: com.music.spotui.data.entity.ContextPageModel? = null, onDismiss: () -> Unit) {
+    if (albumUri.startsWith("ytmusic:")) {
+        YtmItemMenu(com.music.spotui.data.entity.LibraryEntry(albumUri, name, "", known?.coverUri.orEmpty(), false, uri = albumUri), onDismiss)
+        return
+    }
+
     var adding by remember { mutableStateOf(false) }
     if (adding) { AddCollectionToPlaylistSheet(albumUri, name, onDismiss); return }
     val linkContext = LocalContext.current

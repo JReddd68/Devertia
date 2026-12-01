@@ -6,6 +6,7 @@ import com.music.spotui.data.api.Api
 class AppRepository constructor(private val api: Api = Graph.api) {
 
     suspend fun provideHomeFeed(facet: String = "") = api.getHomeFeed(facet)
+    suspend fun provideMoreHome(token: String) = api.getMoreHome(token)
 
     suspend fun searchEverything(query: String) = api.searchEverything(query)
 

@@ -858,7 +858,7 @@
     <string name="ext_settings_header">Extension settings</string>
     <string name="queue_autoplay_heading">Autoplay</string>
     <string name="settings_account_provider_title">Music account</string>
-    <string name="settings_account_provider_detail">The service your extension plays are counted on and your library is read from. One at a time.</string>
+    <string name="settings_account_provider_detail">Choose the service for your Home, library and listening sync.</string>
     <string name="settings_account_provider_none">None</string>
     <string name="settings_ytm_account_title">YouTube Music account</string>
     <string name="settings_ytm_signed_in">Signed in</string>

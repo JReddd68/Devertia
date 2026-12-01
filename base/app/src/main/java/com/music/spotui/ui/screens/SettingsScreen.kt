@@ -190,6 +190,12 @@ fun SettingsScreen(navController: NavController) {
                 checked = com.music.spotui.data.preferences.AutoplayPref.on,
                 onChecked = { com.music.spotui.data.preferences.AutoplayPref.set(ctx, it) },
             )
+            if (com.music.spotui.di.YtmRuntime.chosen) OptionRow(
+                label = stringResource(R.string.ytm_continue_after_playlist_title),
+                detail = stringResource(R.string.ytm_continue_after_playlist_detail),
+                checked = com.music.spotui.data.preferences.YtmPlaylistAutoplayPref.on,
+                onChecked = { com.music.spotui.data.preferences.YtmPlaylistAutoplayPref.set(ctx, it) },
+            )
             OptionRow(
                 label = stringResource(R.string.music_during_calls_title),
                 detail = stringResource(R.string.music_during_calls_detail),

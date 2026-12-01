@@ -229,7 +229,7 @@ fun rememberImmersivePlayer(navController: NavController): ImmersivePlayerBridge
             toggleLike = {
                 val on = !vm.likeState.value
                 vm.updateLikeState(on)
-                if (on) Toast.makeText(context, context.getString(R.string.immersive_player_added_to_liked), Toast.LENGTH_SHORT).show()
+                if (on && !com.music.spotui.di.YtmRuntime.chosen) Toast.makeText(context, context.getString(R.string.immersive_player_added_to_liked), Toast.LENGTH_SHORT).show()
             },
             openAlbum = {
                 com.music.spotui.ui.screens.openNowPlayingAlbum(vm, vm.currentSongSinger.value, smartScope) { navController.navigate(it) }

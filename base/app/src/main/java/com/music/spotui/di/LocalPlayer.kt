@@ -240,7 +240,10 @@ object LocalPlayer {
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && playAgain(p)) return
             // A pause (or a lost focus) during a fade stops the fading-out song too.
             outgoing?.playWhenReady = playWhenReady
-            if (!playWhenReady) mixPaused()
+            if (!playWhenReady) {
+                if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) YtmDownloadRadio.pause()
+                mixPaused()
+            }
             if (playWhenReady && CastPlayback.active) { p.pause(); CastPlayback.play() }
         }
         // Moves the player makes by itself (not a seek, not a song's end): logged, so a song
@@ -515,6 +518,7 @@ object LocalPlayer {
             SongPlayer.setRepeatMode(LocalRepeat.OFF)
         }
         SongPlayer.pauseEngineForLocal()
+        YtmDownloadRadio.clear()
         forgetRadio(); this.continues = continues
         // A station is a queue of its own: no Spotify songs after it, and its reconnect tries start afresh.
         val isStation = list.singleOrNull()?.isRadio == true
@@ -567,6 +571,7 @@ object LocalPlayer {
         com.music.spotui.automix.AutoMix.cancelRequests()
         // A page left muted by an extension's mirror must not stay silent once Spotify plays again.
         SongPlayer.unmuteMirror()
+        YtmDownloadRadio.clear()
         forgetRadio(); continues = false; deletedDownloads.clear()
         handler.removeCallbacks(radioSteady)
         exo?.let { it.stop(); it.clearMediaItems() }
@@ -1952,6 +1957,7 @@ object LocalPlayer {
      * extensions when it plays as any other, so the queue goes on as Spotify's would.
      */
     private fun continueIfLast(p: ExoPlayer) {
+        YtmDownloadRadio.refresh()
         if (p.mediaItemCount == 0 || p.currentMediaItemIndex != p.mediaItemCount - 1) return
         val id = spotifyId(current())
         if (!radioAllowed(id)) { forgetRadio(); return }
@@ -1997,6 +2003,7 @@ object LocalPlayer {
     private fun atEnd(p: ExoPlayer): Boolean {
             if (p.hasNextMediaItem()) return false
             if (MixedPlaylistQueue.onLocalEnded()) return true
+            if (YtmDownloadRadio.atEnd()) return true
             continueIfLast(p)
         if (radioOf == null || radioOf != spotifyId(current())) return false
         if (radioEmpty) spotifyContinues() else moveOnWhenReady = true
@@ -2142,7 +2149,7 @@ object LocalPlayer {
 
     /** The Spotify id of [t]: a downloaded song's, or the song an extension streams; "" for the phone's own files. */
     fun spotifyIdOf(t: LocalTrack): String =
-        com.music.spotui.data.offline.OfflineStore.byLocalId(t.id)?.trackId
+        com.music.spotui.data.offline.OfflineStore.byLocalId(t.id)?.let { if (com.music.spotui.data.offline.OfflineSongKey.ytmUri(it.trackId) == null) it.trackId else "" }
             ?: t.uri.takeIf { it.scheme == com.music.spotui.extensions.ExtensionAudio.SCHEME }?.lastPathSegment.orEmpty()
 
     /**

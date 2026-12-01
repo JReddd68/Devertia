@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ytm_pinned">Закреплено</string>
+    <string name="ytm_pin_speed_dial">Закрепить в быстром выборе</string>
+    <string name="ytm_unpin_speed_dial">Открепить из быстрого выбора</string>
+    <string name="ytm_save_library">Сохранить в медиатеке</string>
+    <string name="ytm_remove_library">Убрать из медиатеки</string>
+    <string name="ytm_unlike">Убрать из понравившихся</string>
+    <string name="ytm_open">Открыть</string>
+    <string name="ytm_not_interested">Не интересует</string>
+    <string name="ytm_load_more_error">Не удалось загрузить следующие подборки</string>
+    <string name="ytm_browse_error">Не удалось загрузить подборку</string>
+    <string name="ytm_playback_failed">Не удалось запустить воспроизведение YouTube Music. Проверьте подключение и аккаунт.</string>
+    <string name="ytm_like">Мне нравится</string>
+    <string name="ytm_dislike">Не нравится</string>
+    <string name="ytm_undislike">Убрать отметку «Не нравится»</string>
+    <string name="ytm_rename_playlist">Переименовать плейлист</string>
+    <string name="ytm_delete_playlist">Удалить плейлист</string>
+    <string name="ytm_save">Сохранить</string>
+    <string name="ytm_queue_filters_loading">Загружаем рекомендации YTM…</string>
+    <string name="ytm_queue_filters_error">Не удалось загрузить рекомендации YTM</string>
+    <string name="ytm_queue_filters_empty">YTM не предложил фильтры для этого трека</string>
+    <string name="ytm_queue_filter_applied">Рекомендации: %1$s</string>
+    <string name="ytm_radio_queue_loading">Подбираем треки для радио…</string>
+    <string name="ytm_continue_after_playlist_title">Продолжать после плейлиста</string>
+    <string name="ytm_continue_after_playlist_detail">Включать похожие треки YouTube Music после последнего трека плейлиста. Нужны автовоспроизведение и интернет.</string>
+</resources>

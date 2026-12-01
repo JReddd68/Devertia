@@ -88,6 +88,37 @@ class InnerTubeTest {
         assertEquals(listOf("Song Three"), second.items.map { it.name })
     }
 
+    @Test fun `playlist screen publishes its first page before fetching continuation exactly once`() = runTest {
+        val rec = Recorded { r, _ -> if (r.url.queryParameter("ctoken") == "TOKEN-PAGE-2") fixtureText("liked-more") else fixtureText("liked") }
+        val snapshots = mutableListOf<Pair<Int, Boolean>>()
+        YtmLibrary(api(rec)).playlistPages("ytmusic:playlist:LM") { _, tracks, complete ->
+            snapshots += tracks.size to complete
+            assertEquals(snapshots.size, rec.requests.size, "earlier pages must not be fetched again")
+        }
+        assertEquals(listOf(2 to false, 3 to true), snapshots)
+    }
+
+    @Test fun `playlist pagination stops repeated continuation and deduplicates its tracks`() = runTest {
+        val rec = Recorded { _, _ -> fixtureText("liked") }
+        val snapshots = mutableListOf<Pair<Int, Boolean>>()
+        YtmLibrary(api(rec)).playlistPages("ytmusic:playlist:LM") { _, tracks, complete -> snapshots += tracks.size to complete }
+        assertEquals(listOf(2 to false, 2 to true), snapshots)
+        assertEquals(2, rec.requests.size)
+    }
+
+    @Test fun `playlist stops at its own end without requesting the recommendations section`() = runTest {
+        val rec = Recorded { _, _ -> fixtureText("playlist-with-suggestions") }
+        val snapshots = mutableListOf<Pair<Int, Boolean>>()
+        val library = YtmLibrary(api(rec))
+        library.playlistPages("ytmusic:playlist:PLtest") { _, tracks, complete -> snapshots += tracks.size to complete }
+        assertEquals(listOf(2 to true), snapshots)
+        assertEquals(1, rec.requests.size)
+        val page = library.playlistTracks("ytmusic:playlist:PLtest", 0, 100)
+        assertEquals(listOf("Song One", "Song Two"), page.items.map { it.name })
+        assertNull(page.nextOffset)
+        assertEquals(2, rec.requests.size)
+    }
+
     @Test fun `playlists, a playlist's songs, the history`() = runTest {
         val rec = Recorded { _, body ->
             when {

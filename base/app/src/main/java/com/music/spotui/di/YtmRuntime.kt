@@ -29,7 +29,9 @@ object YtmRuntime {
 
     val host: HiddenPageHost by lazy {
         made = true
-        HiddenPageHost(Graph.app, PROFILE, Ytm.ORIGIN, Ytm.SESSION_URLS, if (MyspotiRuntime.isStarted) MyspotiRuntime.host.userAgent else null)
+        HiddenPageHost(Graph.app, PROFILE, Ytm.ORIGIN, Ytm.SESSION_URLS,
+            if (MyspotiRuntime.isStarted) MyspotiRuntime.host.userAgent else null,
+            documentStartScript = app.myspoti.ytmusic.YtmAdBlock.SCRIPT)
     }
 
     val account: YtmAccount by lazy {
@@ -64,8 +66,8 @@ object YtmRuntime {
             signedIn = ok
             val sync = com.music.spotui.data.preferences.ConnectMirrorPref.on
             AppLog.d("ytmusic: ${if (ok) "signed in" else "not signed in"}, listen sync ${if (sync) "on" else "off"}")
-            if (ok && sync && !com.music.spotui.data.DataSaver.active) runCatching { account.open() }
-            else if (!sync && made) host.unload()
+            if (ok && sync && !YtmWebPlayback.active && !com.music.spotui.data.DataSaver.active) runCatching { account.open() }
+            else if (!sync && !YtmWebPlayback.active && made) host.unload()
             AccountSync.listen.refresh()
         }
     }
@@ -84,6 +86,7 @@ object YtmRuntime {
 
     /** The sign-in WebView came back to YouTube Music ([ok]: an account is signed in). */
     fun signInFinished(ok: Boolean) {
+        com.music.spotui.ui.screens.ContextViewModel.clearCache()
         AppLog.d("ytmusic: sign-in ${if (ok) "done" else "left signed out"}")
         host.flush()
         startIfChosen()
@@ -91,6 +94,8 @@ object YtmRuntime {
 
     /** Signs out of YouTube Music on this phone: the sync stops, the session's cookies are deleted. */
     fun signOut() {
+        YtmWebPlayback.stop()
+        com.music.spotui.ui.screens.ContextViewModel.clearCache()
         AccountSync.listen.stop("signed out of YouTube Music")
         MyspotiRuntime.scope.launch {
             runCatching { account.signOut() }

@@ -47,8 +47,11 @@ class LibraryViewModel constructor(
 
     private fun show() {
         val list = server ?: return
-        _entries.value = Response.Success(LibraryEdits.applyTo(null, list))
+        _entries.value = Response.Success(if (com.music.spotui.di.YtmRuntime.chosen) list else LibraryEdits.applyTo(null, list))
     }
+
+    private var libraryJob: kotlinx.coroutines.Job? = null
+    private var ytmChanges: kotlinx.coroutines.Job? = null
 
     init {
         // Seed UI with the last-seen library immediately so it's visible offline.
@@ -60,9 +63,25 @@ class LibraryViewModel constructor(
         val cachedArtists = getCachedFollowedArtists(context)
         if (cachedArtists.isNotEmpty()) _followedArtists.value = cachedArtists
 
-        load()
-        loadAccount()
-        loadFollowedArtists()
+        viewModelScope.launch {
+            androidx.compose.runtime.snapshotFlow {
+                com.music.spotui.data.preferences.AccountProviderPref.id to com.music.spotui.di.YtmRuntime.signedIn
+            }.collect {
+                server = null
+                _entries.value = Response.Loading()
+                _account.value = Response.Loading()
+                _followedArtists.value = emptyList()
+                _followedShows.value = Response.Loading()
+                getCachedLibraryEntries(context).takeIf { it.isNotEmpty() }?.let { server = it; show() }
+                load()
+                if (!com.music.spotui.di.YtmRuntime.chosen) loadAccount()
+                loadFollowedArtists()
+                ytmChanges?.cancel()
+                ytmChanges = if (com.music.spotui.di.YtmRuntime.chosen) viewModelScope.launch {
+                    com.music.spotui.di.YtmRuntime.account.home.version.drop(1).collect { load() }
+                } else null
+            }
+        }
     }
 
     private val _refreshing = MutableStateFlow(false)
@@ -79,26 +98,33 @@ class LibraryViewModel constructor(
         }
     }
 
-    fun load() = viewModelScope.launch(Dispatchers.IO) {
-        repository.provideLibrary().collect { response ->
-            // Offline: keep the saved library instead of replacing it with a
-            // spinner/error, so downloads stay reachable after a restart (#51).
-            if (response !is Response.Success && _entries.value is Response.Success) return@collect
-            // Nothing saved yet and no network: offer just the downloads (not cached).
-            if (response is Response.Error) {
-                _entries.value = Response.Success(emptyList())
-                return@collect
+    fun load(): kotlinx.coroutines.Job {
+        libraryJob?.cancel()
+        val provider = com.music.spotui.data.preferences.AccountProviderPref.id
+        return viewModelScope.launch(Dispatchers.IO) {
+            repository.provideLibrary().collect { response ->
+                if (provider != com.music.spotui.data.preferences.AccountProviderPref.id) return@collect
+                // Offline: keep the saved library instead of replacing it with a
+                // spinner/error, so downloads stay reachable after a restart (#51).
+                if (response !is Response.Success && _entries.value is Response.Success) return@collect
+                // Nothing saved yet and no network: offer just the downloads (not cached).
+                if (response is Response.Error && !com.music.spotui.di.YtmRuntime.chosen) {
+                    _entries.value = Response.Success(emptyList())
+                    return@collect
+                }
+                if (response is Response.Success) {
+                    server = response.data
+                    show()
+                    cacheLibraryEntries(context, response.data)
+                } else _entries.value = response
             }
-            if (response is Response.Success) {
-                server = response.data
-                show()
-                cacheLibraryEntries(context, response.data)
-            } else _entries.value = response
-        }
+        }.also { libraryJob = it }
     }
 
     private fun loadFollowedArtists() = viewModelScope.launch(Dispatchers.IO) {
+        val provider = com.music.spotui.data.preferences.AccountProviderPref.id
         val artists = repository.provideFollowedArtists()
+        if (provider != com.music.spotui.data.preferences.AccountProviderPref.id) return@launch
         _followedArtists.value = artists
         if (artists.isNotEmpty()) cacheFollowedArtists(context, artists)
     }
@@ -117,6 +143,6 @@ class LibraryViewModel constructor(
     }
 
     private fun loadAccount() = viewModelScope.launch(Dispatchers.IO) {
-        repository.provideAccount().collect { _account.value = it }
+        repository.provideAccount().collect { if (!com.music.spotui.di.YtmRuntime.chosen) _account.value = it }
     }
 }
