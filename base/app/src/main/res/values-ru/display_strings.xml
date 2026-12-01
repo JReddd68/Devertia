@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smooth_display_title">Плавный экран</string>
+    <string name="smooth_display_summary">Использовать максимальную частоту обновления экрана (120 Гц), пока приложение открыто</string>
+    <string name="thermal_guard_title">Снижать нагрев</string>
+    <string name="thermal_guard_summary">Когда телефон сообщает о нагреве, приложение снижает частоту обновления до 60 Гц и приостанавливает видеообои и зацикленные анимированные обложки, пока устройство не остынет</string>
+    <string name="thermal_guard_active">Телефон нагрелся: временно используются 60 Гц и упрощённые анимации</string>
+</resources>
