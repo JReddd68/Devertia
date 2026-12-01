@@ -178,7 +178,7 @@ fun MiniPlayer() {
     val songCoverUri = vm.currentSongCoverUri.value
     val songPlayingState = vm.currentSongPlayingState.value
     val songId = vm.currentSongId.value
-    val liked = vm.likeState.value
+    val liked = com.music.spotui.radio.RadioPlayer.likedOr(vm.likeState.value)
     val np by SongPlayer.nowPlaying
     val context = LocalContext.current
     // A29: where the sound goes when it is not this phone's speaker. rememberAudioRoute
@@ -388,7 +388,7 @@ fun MiniPlayer() {
                     ,
                 contentDescription = stringResource(R.string.mr_user_route_category_name),
             )
-            if (SongPlayer.canLike) com.music.spotui.ui.screens.AddButton(song = { com.music.spotui.ui.screens.nowPlayingSong(vm) }, liked = liked, size = 24.dp, touch = MINI_TOUCH) { vm.updateLikeState(true) }
+            if (SongPlayer.canLike) com.music.spotui.ui.screens.AddButton(song = { com.music.spotui.ui.screens.nowPlayingSong(vm) }, liked = liked, size = 24.dp, touch = MINI_TOUCH) { vm.updateLikeState(!(com.music.spotui.radio.RadioPlayer.current() != null && liked)) }
             Spacer(modifier = Modifier.width(1.dp))
             com.music.spotui.ui.components.PlayPauseIcon(
                 playing = songPlayingState,

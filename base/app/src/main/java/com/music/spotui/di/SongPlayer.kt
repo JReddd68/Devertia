@@ -4009,6 +4009,8 @@ object SongPlayer {
      * a download); not a file of the device. Read by the screens (state: recomposes as it changes).
      */
     val canLike: Boolean get() {
+        // A Live Radio station can be saved as a radio favorite.
+        if (com.music.spotui.radio.RadioPlayer.current() != null) return true
         val uri = _nowPlaying.value.uri
         if (!LocalPlayer.active.value || !uri.startsWith("local:")) return true
         return uri.removePrefix("local:").toLongOrNull()?.let { com.music.spotui.data.offline.OfflineStore.byLocalId(it) } != null

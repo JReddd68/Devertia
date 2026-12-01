@@ -55,13 +55,24 @@ object ExtStreamCache {
             active = if (dataSpec.uri.scheme == ExtensionAudio.SCHEME)
                 (cache ?: cachedSource().also { c -> listeners.forEach(c::addTransferListener); cache = c })
             else plain
-            return active.open(dataSpec)
+            val length = active.open(dataSpec)
+            // A Live Radio station's answer (headers, address after redirects) is kept for its stats.
+            opened = if (active === plain) dataSpec.uri else null
+            if (active === plain) com.music.spotui.radio.RadioStreamInfo.opened(dataSpec.uri, active.uri, active.responseHeaders)
+            return length
         }
 
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = active.read(buffer, offset, length)
+        /** What [active] was opened for, to count a station's bytes (null: not a network stream). */
+        private var opened: Uri? = null
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val n = active.read(buffer, offset, length)
+            opened?.let { com.music.spotui.radio.RadioStreamInfo.read(it, n) }
+            return n
+        }
         override fun getUri(): Uri? = active.uri
         override fun getResponseHeaders(): Map<String, List<String>> = active.responseHeaders
-        override fun close() = active.close()
+        override fun close() { opened = null; active.close() }
     }
 
     /** Encoded file identity, deliberately not the track-level analysis identity. */

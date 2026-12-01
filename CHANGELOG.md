@@ -4,6 +4,14 @@ Each release on GitHub shows its section below. The app shows it too when it off
 
 ## Unreleased
 
+- **Live Radio shuffle**: turning off Live Radio prevents an in-progress shuffle from starting a station afterward.
+
+- **Live Radio stats for nerds**: while a station plays, Stats for nerds shows a Live Radio stream section read from the stream itself: protocol (HLS, Icecast, SHOUTcast, HTTP), the stream URL and where redirects ended, codec with profile, sample rate, mono or stereo, MIME type, server, stream format and the stream's own metadata. The bit rate is measured from the bytes received (or, for HLS, the playlist variant being played); a server's announced bit rate and the directory's listing are shown apart and marked as unverified. What a stream does not tell shows as not available.
+- **Live Radio favorites**: the star in the player saves the station playing to Live Radio favorites (and removes it again), in both looks and on TV. Spotify likes and extension songs are unchanged. Favorites can be moved with a new Move button on the list, the way playlists are, and the order is kept.
+- **Live Radio share**: sharing a station sends only the stream address the player is using (for HLS, its playlist), nothing else.
+- **Live Radio home**: the suggested stations are a new random draw of the directory every time the page opens or is pulled down, and a Shuffle button plays a random working station of the whole directory, trying a few streams at most.
+- **Lyrics and queue on Live Radio**: their buttons are greyed out while a station plays and work as before for every other source.
+
 - **Skip stuck on the native player**: the Next button's native-player path could hang for ever on one step and then only queue taps ("playing but not playing, can't skip"). Each step now times out after 8 s; a skip that leaves the player on the same song is asked again after 6 s, then the next song is played by name, then the page takes over. The stuck steps are written to the log.
 - **Stuck on an ad**: when a skip made Spotify queue an ad the native player has no way past ("ad stalled" in the log), it stopped on the old song at 0:00 and ignored every skip. It now hands over to the page at once, which plays the ad and the songs after it, and plays the next song.
 - **Skip that does nothing**: when a skip left the player on the same song, paused or silent (the page was reloading, dead or answered "ok" and did nothing), the skip stayed held for ever. Now, 7 s after a skip that has not moved on, the next song is played by name; if the page is still on the same song 6 s later, it is loaded again and plays on. A pause, a later skip, an ad or another device playing cancels the check.
