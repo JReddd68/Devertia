@@ -1083,10 +1083,27 @@ private fun DisplayPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
                 row { ImmersiveSwitchRow(stringResource(R.string.chrome_stats), checked = com.music.spotui.data.preferences.ImmersiveChromePref.stats, onChecked = { com.music.spotui.data.preferences.ImmersiveChromePref.stats(it) }, detail = stringResource(R.string.chrome_stats_detail)) }
                 row { ImmersiveSwitchRow(stringResource(R.string.chrome_canvas), checked = com.music.spotui.data.preferences.ImmersiveChromePref.canvas, onChecked = { com.music.spotui.data.preferences.ImmersiveChromePref.canvas(it) }, detail = stringResource(R.string.chrome_canvas_detail)) }
                 row {
+                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        val coverSize = com.music.spotui.data.preferences.ImmersivePlayerCoverPref.size
+                        Text(stringResource(R.string.player_cover_size), style = Immersive.Body, color = Immersive.Text)
+                        Text(stringResource(R.string.player_cover_size_detail), style = Immersive.Caption, color = Immersive.TextSecondary)
+                        androidx.compose.material3.Slider(
+                            value = coverSize,
+                            onValueChange = { com.music.spotui.data.preferences.ImmersivePlayerCoverPref.previewSize(it) },
+                            onValueChangeFinished = { com.music.spotui.data.preferences.ImmersivePlayerCoverPref.saveSize(ctx) },
+                            enabled = !com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen,
+                            modifier = Modifier.semantics { contentDescription = ctx.getString(R.string.player_cover_size) },
+                            colors = androidx.compose.material3.SliderDefaults.colors(
+                                thumbColor = Immersive.Accent, activeTrackColor = Immersive.Accent,
+                            ),
+                        )
+                    }
+                }
+                row {
                     ImmersiveSwitchRow(
                         stringResource(R.string.player_cover_fullscreen),
                         checked = com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen,
-                        onChecked = { com.music.spotui.data.preferences.ImmersivePlayerCoverPref.set(ctx, it) },
+                        onChecked = { com.music.spotui.data.preferences.ImmersivePlayerCoverPref.setFullScreen(ctx, it) },
                         detail = stringResource(R.string.player_cover_fullscreen_detail),
                     )
                 }

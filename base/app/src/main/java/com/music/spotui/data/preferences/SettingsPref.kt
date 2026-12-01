@@ -438,18 +438,27 @@ object ImmersiveChromePref {
     fun canvas(value: Boolean) { canvas = value; store.edit().putBoolean("player_canvas_focus", value).apply() }
 }
 
-/**
- * The portrait Immersive player's album art: full-screen by default, or a contained square.
- * Large and landscape windows already use the square arrangement.
- */
+/** Contained cover size and the separate full-screen mode. Keeps the last chosen geometry. */
 object ImmersivePlayerCoverPref {
-    private const val KEY = "immersive_player_fullscreen_cover"
-    var fullScreen by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
+    private const val SIZE = "immersive_player_cover_scale"
+    private const val FULLSCREEN = "immersive_player_cover_fullscreen_v2"
+    private const val LEGACY_SIZE = "immersive_player_cover_size"
+    private val store get() = prefs(com.music.spotui.di.Graph.app)
+    var size by androidx.compose.runtime.mutableStateOf(
+        store.getFloat(SIZE, if (store.contains(LEGACY_SIZE)) PlayerCoverSizing.migrateSize(store.getFloat(LEGACY_SIZE, 0f)) else 1f).coerceIn(0f, 1f)
+    )
+        private set
+    var fullScreen by androidx.compose.runtime.mutableStateOf(
+        store.getBoolean(FULLSCREEN, if (store.contains(LEGACY_SIZE)) store.getFloat(LEGACY_SIZE, 0f) >= 1f
+            else store.getBoolean("immersive_player_fullscreen_cover", true))
+    )
         private set
 
-    fun set(c: Context, value: Boolean) {
+    fun previewSize(value: Float) { size = value.coerceIn(0f, 1f) }
+    fun saveSize(c: Context) { prefs(c).edit().putFloat(SIZE, size).apply() }
+    fun setFullScreen(c: Context, value: Boolean) {
         fullScreen = value
-        prefs(c).edit().putBoolean(KEY, value).apply()
+        prefs(c).edit().putBoolean(FULLSCREEN, value).apply()
     }
 }
 

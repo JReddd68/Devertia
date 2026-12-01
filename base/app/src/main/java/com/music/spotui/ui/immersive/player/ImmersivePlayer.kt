@@ -731,9 +731,11 @@ fun ImmersivePlayer(
                 sidePane = sidePane,
             ) else {
                 val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                // The contained style shares the large-window square layout, while full screen
-                // keeps the current phone-first artwork treatment.
-                val heroMode = !window.large && com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen
+                // Interpolate the expanded cover; every size collapses to the same queue/lyrics thumbnail.
+                val coverSize = com.music.spotui.data.preferences.PlayerCoverSizing.expansion(
+                    com.music.spotui.data.preferences.ImmersivePlayerCoverPref.size,
+                    com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen, window.large)
+                val heroMode = coverSize > 0f
                 Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Box(Modifier.fillMaxWidth().zIndex(2f)) {
@@ -757,10 +759,10 @@ fun ImmersivePlayer(
                     val heroBleedTop = statusTop + DISMISS_STRIP_HEIGHT
                     val heroBottomInBox = ART_BOX_TOP_PAD + spare + fullArt + ART_TITLE_GAP * 0.65f
                     fun p() = collapse.value
-                    fun artWidth(): Dp = if (heroMode) lerp(maxWidth, THUMB_SIZE, p()) else lerp(fullArt, THUMB_SIZE, p())
-                    fun artHeight(): Dp = if (heroMode) lerp(heroBleedTop + heroBottomInBox, THUMB_SIZE, p()) else lerp(fullArt, THUMB_SIZE, p())
-                    fun artTop(): Dp = if (heroMode) lerp(-heroBleedTop, ART_BOX_TOP_PAD, p()) else ART_BOX_TOP_PAD + lerp(groupTop, 0.dp, p())
-                    fun artStart(): Dp = if (heroMode) lerp(0.dp, left, p()) else left + lerp((contentWidth - fullArt) / 2, 0.dp, p())
+                    fun artWidth(): Dp = lerp(lerp(fullArt, maxWidth, coverSize), THUMB_SIZE, p())
+                    fun artHeight(): Dp = lerp(lerp(fullArt, heroBleedTop + heroBottomInBox, coverSize), THUMB_SIZE, p())
+                    fun artTop(): Dp = lerp(lerp(ART_BOX_TOP_PAD + groupTop, -heroBleedTop, coverSize), ART_BOX_TOP_PAD, p())
+                    fun artStart(): Dp = lerp(lerp(left + (contentWidth - fullArt) / 2, 0.dp, coverSize), left, p())
                     fun titleTop(): Dp = ART_BOX_TOP_PAD + lerp(spare + fullArt + titleGap, 0.dp, p())
                     fun titleStart(): Dp = lerp(0.dp, THUMB_SIZE + 12.dp, p())
                     val scrolls by remember { derivedStateOf { collapse.value < 0.01f } }
@@ -795,7 +797,7 @@ fun ImmersivePlayer(
                             }
                             .onSizeChanged { if (panel == Panel.NONE && it.width > 0) coverSwipe.spanPx = it.width + activeGapPx }
                             .graphicsLayer {
-                                val corner = if (heroMode) 8.dp * p() else 8.dp
+                                val corner = 8.dp * (1f - coverSize * (1f - p()))
                                 shape = RoundedCornerShape(corner)
                                 clip = true
                                 compositingStrategy = if (heroMode && p() < 0.995f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
@@ -803,7 +805,7 @@ fun ImmersivePlayer(
                             .drawWithContent {
                                 drawContent()
                                 if (heroMode) {
-                                    val fadeShare = (1f - p()).coerceIn(0f, 1f)
+                                    val fadeShare = (coverSize * (1f - p())).coerceIn(0f, 1f)
                                     if (fadeShare > 0.005f) {
                                         drawRect(
                                             brush = Brush.verticalGradient(
@@ -992,7 +994,7 @@ fun ImmersivePlayer(
                             .fillMaxWidth()
                             .height(statusTop + DISMISS_STRIP_HEIGHT + 28.dp)
                             .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = (1f - collapse.value).coerceIn(0f, 1f) }
+                            .graphicsLayer { alpha = coverSize * (1f - collapse.value).coerceIn(0f, 1f) }
                             .background(TopHeroScrim),
                     )
                 }

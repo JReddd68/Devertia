@@ -6,5 +6,7 @@
     <string name="chrome_canvas">Canvas без элементов управления</string>
     <string name="chrome_canvas_detail">Скрывать кнопки во время Canvas; коснитесь видео, чтобы вернуть их</string>
     <string name="player_cover_fullscreen">Полноэкранная обложка</string>
-    <string name="player_cover_fullscreen_detail">Выключите, чтобы показывать обложку квадратной карточкой</string>
+    <string name="player_cover_fullscreen_detail">Развернуть обложку на весь плеер; выключите, чтобы использовать ползунок размера</string>
+    <string name="player_cover_size">Размер обложки</string>
+    <string name="player_cover_size_detail">Размер обложки в обычном режиме</string>
 </resources>
