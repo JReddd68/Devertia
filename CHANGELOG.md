@@ -4,6 +4,11 @@ Each release on GitHub shows its section below. The app shows it too when it off
 
 ## Unreleased
 
+- **YouTube Music account**: select YTM for Android Home, library and search, with compact shelves, speed dial, pins, liked music and playlist actions. Streams play through its web player with native controls, background playback and lyrics timed to the actual media position.
+- **YTM downloads and radio**: download tracks and lists through installed download-source extensions, keep their YTM identity and play them locally. Online recommendations can follow single songs and downloads. **Continue after playlist** is a separate switch, off by default; playlist rows no longer include the doubled suggestions YTM returns below its own list. The queue filters use YTM's own choices.
+- **Immersive cover size**: adjust the regular cover with a slider capped at 45% of the previous full-screen expansion range, then use a separate **Full-screen cover art** switch. The regular size is kept when switching modes; labels use Immersive typography.
+- **Russian display settings**: translated Smooth display and Cool down when hot, including their descriptions and active status.
+
 - **Live Radio shuffle**: turning off Live Radio prevents an in-progress shuffle from starting a station afterward.
 
 - **Live Radio stats for nerds**: while a station plays, Stats for nerds shows a Live Radio stream section read from the stream itself: protocol (HLS, Icecast, SHOUTcast, HTTP), the stream URL and where redirects ended, codec with profile, sample rate, mono or stereo, MIME type, server, stream format and the stream's own metadata. The bit rate is measured from the bytes received (or, for HLS, the playlist variant being played); a server's announced bit rate and the directory's listing are shown apart and marked as unverified. What a stream does not tell shows as not available.

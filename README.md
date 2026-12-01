@@ -10,7 +10,7 @@ Download this fork from [our releases](https://revera.caruno.wtf/carunodev/Rever
 [![License: GPL-3.0](https://img.shields.io/github/license/caruno-git/Revera)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/TtxSAvhUc)
 
-**A music player for Android, Android TV and Wear OS, with your Spotify account.** Your own Spotify account, playlists and Wrapped, in a native Android app, with sound and offline downloads through extensions you install.
+**A music player for Android, Android TV and Wear OS.** Use Spotify, or choose YouTube Music in the Android app for its Home, library and web playback. Offline downloads come from extensions you install; service-specific features depend on the selected account.
 
 <p align="center">
   <img src="docs/screenshots/banner.jpg" alt="Revera in its two looks: the Immersive home and player, the Classic player and an artist page" width="100%">
@@ -33,14 +33,24 @@ Your home, search, library, playlists, podcasts, Spotify Connect and Android Aut
 
 ## What is it?
 
-Revera is a Spotify app for Android that you install yourself. You sign in with your usual Spotify account, on Spotify's own login page: Revera never sees your password. A free account is enough.
+Revera is an Android music app that you install yourself. Spotify accounts sign in on Spotify's own login page; YouTube Music uses Google's own page. The sections below describe Spotify features unless YouTube Music is named explicitly. A free Spotify account is enough.
 
-Under the hood, the official Spotify Web Player plays the music, hidden inside the app, with your phone's DRM. Revera draws its own screens on top and drives it. Your plays are reported to Spotify exactly as in a browser: they count for the artists, in your history and in your Wrapped.
+For Spotify account playback, the official Spotify Web Player plays the music, hidden inside the app, with your phone's DRM. Revera draws its own screens on top and drives it. Your plays are reported to Spotify exactly as in a browser: they count for the artists, in your history and in your Wrapped.
+
+## YouTube Music
+
+Choose **Settings → Accounts → Music account → YouTube Music** and sign in on Google's own page. Home and Your Library then use that account: compact shelves, speed dial and pins, liked music, albums and playlists. Likes, dislikes and playlist changes are sent to YouTube Music. Switching the music account does not copy likes or playlists between services.
+
+Tracks stream through YouTube Music's web player inside Revera. The native queue, transport controls and lyrics follow its playback; the page stays active while music plays in the background. To keep music playing after removing Revera from recent apps, enable **Continue playing after closing the app** in Playback settings.
+
+With **Autoplay** on, single tracks and downloaded YTM songs can load similar tracks when online. **Continue after playlist** is a separate Playback switch, off by default. Recommendations stay outside the playlist itself; the playlist ends at its own last entry. YTM queue filters use the service's own recommendations.
+
+A download-source extension can also download YTM tracks, albums and playlists. Existing sources may find a matching recording on Spotify before looking for a file; availability depends on the extension and the recording. The download keeps the original YTM identity and plays locally, including after a restart. Similar tracks after a download need an internet connection. Streaming does not automatically save a complete offline copy of every track.
 
 ## Get started
 
 1. Download the APK matching your device (`ARMv8` for 64-bit, `ARMv7` for 32-bit, or `universal` / `TV`) from [this fork’s latest release](https://revera.caruno.wtf/carunodev/Revera/releases/latest) and open it (Android 10 or later). Android asks once to allow installs from your browser or file manager.
-2. Tap **Log in with Spotify** and sign in.
+2. Choose your music account and sign in: Spotify, or YouTube Music for its Android Home, library and playback.
 3. Pick the sound quality, allow what you want (notifications, Bluetooth, local files…), and you are in.
 
 For this fork, download updates from [our releases](https://revera.caruno.wtf/carunodev/Revera/releases/latest) or check for updates directly inside Settings.
@@ -52,7 +62,7 @@ For Obtainium, open **Add app** and enter `https://revera.caruno.wtf/carunodev/R
 ## What you get
 
 **Listening**
-- Home, search, Browse, New releases, Your Library with folders, artist, album, playlist and profile pages, with Spotify's own content.
+- Spotify Home, search, Browse, New releases, Your Library with folders, artist, album, playlist and profile pages; or YouTube Music Home, library, search, albums and playlists when it is selected.
 - Pick any song: shuffle (Spotify's, or Revera's own that plays every song once before any repeats), Smart Shuffle, the queue (drag to reorder), repeat (all, the song for good, the song once), crossfade, sleep timer.
 - For extension, downloaded and device songs: a 10-band **equalizer** with presets, playback speed and skip silence; **Stats for nerds** shows the codec, sample rate, bit depth, bitrate and output of what plays.
 - Podcasts and audiobooks, with their own player (speed, ±15 s, mark as played).
@@ -70,13 +80,13 @@ For Obtainium, open **Add app** and enter `https://revera.caruno.wtf/carunodev/R
 
 **Offline**
 - With a download-source extension installed: download songs, albums, playlists and Liked Songs, in the formats the extension offers (or re-encoded to small AAC on the phone).
-- Downloads are encrypted and stay in Revera. Lists you downloaded stay in step with Spotify.
+- Private downloads are encrypted and stay in Revera; the visible-files setting saves files in Download/Revera. Downloaded lists can stay in step with the selected service, including YTM playlists.
 - Your local audio files too.
 
 **Extensions**
 - Scripts written by other people, in a sandbox: lyrics from other sources, where a song's audio or download comes from, Home sections, menu entries, tools that use your Spotify account.
 - Installing shows what an extension will do (each action with its author's reason, the critical ones marked) and asks for one tick: you install it on your own responsibility. An extension gets every action it lists, or is not installed; an update that asks for more waits for your OK and shows only what changes.
-- With an audio-source extension on, every song you play (from a list, search, an artist, Recents, a link or shuffle) is asked there first, and plays on Spotify when it has nothing.
+- For Spotify tracks, an audio-source extension can play a recording in the local player, falling back to Spotify when it has nothing. YTM account streams use its web player; downloaded YTM files use the local player.
 - An extension can bring its own settings to Settings, Playback or Downloads (its quality, per network if it likes): the first source of the order shows its own, and an extension above Spotify replaces Spotify's quality settings there.
 - New to extensions? [The user guide](docs/extensions/GUIDE.md): the kinds, installing one, the order of the sources, and what to do when one does not work (Android Auto and Android TV too).
 - For authors: [the extensions API](docs/extensions/API.md), and a desktop runner to test without a phone.
@@ -86,6 +96,7 @@ For Obtainium, open **Add app** and enter `https://revera.caruno.wtf/carunodev/R
 - **Live Radio**, off until you turn it on (Settings, Playback): internet radio from the free [Radio Browser](https://www.radio-browser.info) directory, https streams only, favorites kept on your phone. Searches go to Radio Browser, and each station's logo and stream come from that station's own server.
 - 69 languages and regional variants, following the phone or picked by hand.
 - Data saver, battery saver, AMOLED black, accent colour.
+- Immersive cover sizing: a slider for the regular cover size, followed by a separate **Full-screen cover art** switch. The regular slider stops at 45% of the former square-to-full-screen range and keeps its value when full screen is turned on.
 
 ## New since 1.1
 
@@ -120,13 +131,13 @@ Two looks, switched in Settings, Display.
 
 ## Questions
 
-**Is it safe for my account?** Revera talks to Spotify the way its web player does, and you sign in on Spotify's own page. Ads play as Spotify sends them, except on a Spotify Connect device you send the music to from the app, where they are muted and their ad hosts refused; blocking ads is against Spotify's Terms of Use (see the disclaimer below).
+**Is it safe for my account?** Revera uses the services' own sign-in pages and web players. Spotify Connect ad muting and a YTM player-response ad filter are included; the YTM filter's sources and licenses are listed in THIRD_PARTY_NOTICES.md. Ad filtering may conflict with service terms; see the disclaimer below.
 
 **"Spotify refused to play this"?** Some new or free accounts get refused by Spotify. Settings → **Export a diagnostic report** and attach it to an [issue](https://github.com/caruno-git/Revera/issues): it holds the app's recent log (what Spotify answered) and your phone's model, never your password or your login tokens.
 
 **Do downloads count in my Wrapped?** They always count in Revera's own recap. A downloaded song plays only from the phone: it is not played on Spotify and nothing is reported. Streamed songs count as usual.
 
-**What leaves my phone?** Your plays go to Spotify. Lyrics are looked up on lyrics sites, song meanings on Genius, translations on Google Translate, and downloads on the hosts your download-source extension names (shown before you install it). Live Radio, once turned on, searches [Radio Browser](https://www.radio-browser.info) and loads each station's logo and stream from that station's own server. Nothing is sent to the developer.
+**What leaves my phone?** Account streams and account actions go to the selected service (Spotify or YouTube Music); matching a YTM download to Spotify may also query its catalogue. Lyrics are looked up on lyrics sites, song meanings on Genius, translations on Google Translate, and downloads on the hosts your download-source extension names (shown before you install it). Live Radio, once turned on, searches [Radio Browser](https://www.radio-browser.info) and loads each station's logo and stream from that station's own server. Nothing is sent to the developer.
 
 ## Not included
 
@@ -145,11 +156,12 @@ Join the [Revera Discord](https://discord.gg/TtxSAvhUc). Bugs and requests: [Rev
 
 ## For developers
 
-The Android project is in `base/`, in seven Gradle modules:
+The Android project is in `base/`. Its main account and UI modules include:
 
 - **`:api`** is the contract the UI talks to: plain Kotlin models and interfaces (player, search, catalog, library, playlists, home, podcasts, users, lyrics, devices, Jam).
 - **`:api-spotify`** implements it on Spotify's Web Player. Playback stays in the official player, in a hidden WebView (`:host-android`), driven by a small bridge script. Catalog, search and library calls go straight to Spotify's servers. When Spotify ships a new Web Player, the app reads its new operation list by itself.
-- **`:host-android`** is that WebView, plus the playback service (media session, notification, Android Auto browsing) and the app's Android-only pieces (logbook, covers).
+- **`:api-web`** supplies the shared page bridge and playback state. **`:api-ytmusic`** implements YTM account reads, mutations, Home and recommendations, plus the bundled web-player bridge and document-start ad filter.
+- **`:host-android`** hosts the account WebViews, plus the playback service (media session, notification, Android Auto browsing) and the app's Android-only pieces (logbook, covers).
 - **`:host-cdp`** runs the same API on desktop Chrome, so the whole API is tested against the real Web Player without a phone.
 - **`:extensions`** is the sandbox third-party scripts run in (manifest, permissions, catalogue), plain JVM: an extension runs the same on a desktop. **`:extensions-cli`** is that desktop runner.
 - **`:app`** is the Compose UI, in its Classic and Immersive looks.

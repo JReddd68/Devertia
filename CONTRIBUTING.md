@@ -9,10 +9,12 @@ Requirements: JDK 17+ and the Android SDK (compileSdk 37). The Android project i
 ```bash
 cd base
 ./gradlew assembleDebug
-./gradlew :app:testDebugUnitTest :api-spotify:test
+./gradlew :app:testDebugUnitTest :api-spotify:test :api-ytmusic:test :api-web:test
 ```
 
 Put your SDK path in `base/local.properties` (`sdk.dir=...`). The live API tests (`:host-cdp:test`) need a desktop Chrome signed in to the Web Player; see the README.
+
+The YTM page bridge has synthetic Node-based tests in `:api-ytmusic:test`; install Node.js to run them rather than skip them. YTM parser and pagination tests use fixtures without an account. When changing shared WebView or playback code, check both account paths. Provider-specific rows and continuation tokens must not include unrelated recommendation shelves.
 
 ## Changes
 
