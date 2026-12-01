@@ -74,6 +74,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -1037,13 +1038,17 @@ private fun BottomGlyph(
     contentDescription: String,
     onClick: () -> Unit,
     highlighted: Boolean = false,
+    /** False: greyed out and not clickable (lyrics and queue while a Live Radio station plays). */
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
             .clip(CircleShape)
             .background(if (highlighted) LocalPlayerTint.current.copy(alpha = 0.20f) else Color.Transparent)
+            .then(if (enabled) Modifier else Modifier.alpha(0.3f))
             .clickable(
+                enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) {
@@ -1076,6 +1081,8 @@ internal fun PlayerActionRow(
     onCycleRepeat: () -> Unit,
     onOpenDevices: () -> Unit,
 ) {
+    // A Live Radio station has no lyrics and no queue: both are greyed out (one that is open can still be closed).
+    val radio = com.music.spotui.radio.RadioPlayer.isActive()
     val alwaysModes = com.music.spotui.data.preferences.PlayerModesPref.on
     val capsule = com.music.spotui.data.preferences.PlayerCapsulePref.shown
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -1101,6 +1108,7 @@ internal fun PlayerActionRow(
                     contentDescription = stringResource(if (lyricsOpen) R.string.immersive_player_lyrics_close else R.string.immersive_player_lyrics),
                     onClick = onToggleLyrics,
                     highlighted = lyricsOpen,
+                    enabled = !radio || lyricsOpen,
                 )
             }
             if (capsule) {
@@ -1175,6 +1183,7 @@ internal fun PlayerActionRow(
                     contentDescription = stringResource(if (queueOpen) R.string.immersive_player_queue_close else R.string.immersive_player_queue),
                     onClick = onToggleQueue,
                     highlighted = queueOpen,
+                    enabled = !radio || queueOpen,
                 )
             }
         }

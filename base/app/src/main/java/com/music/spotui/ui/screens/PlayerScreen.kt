@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -136,6 +137,8 @@ fun PlayerScreen(navController: NavController) {
     var showSavedIn by remember { mutableStateOf(false) }
     var showDevices by remember { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    // A Live Radio station has no lyrics and no queue: their entry points are off while it plays.
+    val radioActive = com.music.spotui.radio.RadioPlayer.isActive()
     // Immersive view (official app: a tap on the artwork): artwork full-bleed, no top bar,
     // no title / controls block, only one compact strip. A second tap leaves it.
     var immersive by remember { mutableStateOf(false) }
@@ -539,7 +542,7 @@ fun PlayerScreen(navController: NavController) {
                         dx += d.x; dy += d.y
                         if (!change.pressed) {
                             val quick = change.uptimeMillis - down.uptimeMillis <= maxMs
-                            if (quick && -dy > threshold && -dy > kotlin.math.abs(dx) * 2f) showLyrics = true
+                            if (quick && com.music.spotui.radio.RadioPlayer.current() == null && -dy > threshold && -dy > kotlin.math.abs(dx) * 2f) showLyrics = true
                             break
                         }
                     }
@@ -645,7 +648,7 @@ fun PlayerScreen(navController: NavController) {
                         lyricsState = lyricsState,
                         playing = songPlayingState && !audioBuffering,
                         position = { blend?.takeIf { outgoing != null }?.positionMs() ?: mv.position() },
-                        onOpenLyrics = { showLyrics = true },
+                        onOpenLyrics = { if (!radioActive) showLyrics = true },
                         modifier = Modifier.padding(horizontal = 24.dp),
                         visible = !showLyrics,
                     )
@@ -655,8 +658,8 @@ fun PlayerScreen(navController: NavController) {
                     songSinger = outgoing?.artist ?: songSinger,
                     wordsAlpha = { blend?.wordsAlpha() ?: 1f },
                     explicit = outgoing == null && (np.explicit || currentTrack?.explicit == true),
-                    liked = isLiked.value,
-                    onLikeClick = { playerViewModel.updateLikeState(!isLiked.value) },
+                    liked = com.music.spotui.radio.RadioPlayer.likedOr(isLiked.value),
+                    onLikeClick = { playerViewModel.updateLikeState(!com.music.spotui.radio.RadioPlayer.likedOr(isLiked.value)) },
                     likeSong = { nowPlayingSong(playerViewModel) },
                     adPlaying = adPlaying,
                     onTitleClick = { openNowPlayingAlbum(playerViewModel, songSinger, titleScope) { navController.navigate(it) } },
@@ -730,6 +733,7 @@ fun PlayerScreen(navController: NavController) {
                     coverUri = songCoverUri,
                     onDevices = { showDevices = true },
                     onQueue = { showQueue = true },
+                    queueEnabled = !radioActive,
                 )
                 // Buttons from extensions (player.buttons), under the player's own controls.
                 val extTrack = androidx.compose.runtime.remember(songTitle, songSinger) { com.music.spotui.extensions.Extensions.currentTrack() }
@@ -782,7 +786,7 @@ fun PlayerScreen(navController: NavController) {
                 artist = songSinger,
                 album = playerViewModel.currentSongAlbum.value,
                 accentColor = dominentColor,
-                onExpand = { showLyrics = true },
+                onExpand = { if (!radioActive) showLyrics = true },
             )
         }
         }
@@ -794,8 +798,8 @@ fun PlayerScreen(navController: NavController) {
                 coverUri = songCoverUri,
                 title = songTitle,
                 artists = songSinger,
-                liked = isLiked.value,
-                onLike = { playerViewModel.updateLikeState(!isLiked.value) },
+                liked = com.music.spotui.radio.RadioPlayer.likedOr(isLiked.value),
+                onLike = { playerViewModel.updateLikeState(!com.music.spotui.radio.RadioPlayer.likedOr(isLiked.value)) },
                 fraction = {
                     frame.value // redraw each frame
                     val d = mv.duration()
@@ -1486,6 +1490,8 @@ fun PlayerConnectRow(
     coverUri: String,
     onDevices: () -> Unit,
     onQueue: () -> Unit,
+    /** False: the queue button is greyed out and does nothing (a Live Radio station has no queue). */
+    queueEnabled: Boolean = true,
 ) {
     // 48 dp tall, Share and Queue in 48 dp squares (their glyphs were the whole 24 dp target);
     // the end padding and the gap between them give back the difference, so the glyphs stay put.
@@ -1593,7 +1599,9 @@ fun PlayerConnectRow(
                 tint = Color.White,
                 modifier = Modifier
                     .size(com.music.spotui.ui.components.MinTouch)
+                    .then(if (queueEnabled) Modifier else Modifier.alpha(0.3f))
                     .clickable(
+                        enabled = queueEnabled,
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) { onQueue() }
@@ -1673,6 +1681,11 @@ fun nowPlayingSong(playerViewModel: PlayerViewModel): SongsModel {
  */
 @Composable
 fun AddButton(song: () -> SongsModel, liked: Boolean, size: androidx.compose.ui.unit.Dp = 28.dp, touch: androidx.compose.ui.unit.Dp = size, onLike: () -> Unit) {
+    // A Live Radio station: the same button saves it as a radio favorite (no Spotify "Saved in" sheet).
+    if (com.music.spotui.radio.RadioPlayer.isActive()) {
+        LikeButton(liked = com.music.spotui.radio.RadioPlayer.likedOr(liked), size = size, touch = touch) { onLike() }
+        return
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     var savedIn by remember { mutableStateOf<SongsModel?>(null) }
     savedIn?.let { s ->

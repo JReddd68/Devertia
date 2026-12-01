@@ -66,12 +66,20 @@ object RadioBrowserApi {
         "https://nl1.api.radio-browser.info",
         "https://at1.api.radio-browser.info",
     )
+    /** Stations saved before the curated picks were dropped still carry this id: the directory does not know them. */
     private const val CURATED_PREFIX = "curated-"
+    private const val RANDOM_OFFSET_MAX = 3000
+    private const val SHUFFLE_ATTEMPTS = 5
+    private const val SHUFFLE_DRAWS = 2
+    private const val SHUFFLE_POOL = 30
+    private const val SHUFFLE_MIN_VOTES = 5
     private const val USER_AGENT = "Revera/1.0 (Live Radio module; +https://github.com/caruno-git/Revera)"
     private val UUID = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
     private val json = Json { ignoreUnknownKeys = true }
     private val http by lazy { OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build() }
+    /** For asking a stream whether it answers: a station that takes longer than this to is not worth waiting for. */
+    private val probe by lazy { http.newBuilder().callTimeout(6, TimeUnit.SECONDS).build() }
 
     @Volatile private var resolvedHost: String? = null
     private val hostLock = Any()
@@ -126,8 +134,68 @@ object RadioBrowserApi {
         results(getArray("/json/stations/search?$params"), limit)
     }
 
-    /** The directory's most-voted stations overall, for a starting screen with nothing searched yet. */
-    suspend fun topStations(limit: Int = 30): List<RadioStation> = search(limit = limit, order = "votes").stations
+    /**
+     * [limit] stations drawn at random from the whole directory (the server's own `order=random`), only
+     * working ones this app can play, none twice (by id nor by name). A new draw each call. Throws an
+     * [java.io.IOException] when no mirror of the directory answers.
+     */
+    suspend fun randomStations(limit: Int = 20): List<RadioStation> = withContext(Dispatchers.IO) {
+        // is_https: only what plays is asked for, a few more than shown to make up for the duplicates dropped.
+        val array = getArray(randomPath(limit + 15))
+        stations(array).distinctBy { it.stationUuid }.distinctBy { it.name.trim().lowercase() }.take(limit)
+    }
+
+    /**
+     * The address of one random draw. The directory's servers answer the same address with the same
+     * (cached) draw for a while, so every draw asks with another `offset` - a different address, hence a new draw.
+     */
+    private fun randomPath(limit: Int): String =
+        "/json/stations/search?hidebroken=true&is_https=true&order=random&limit=$limit&offset=${kotlin.random.Random.nextInt(0, RANDOM_OFFSET_MAX)}"
+
+    /**
+     * A random working station of the whole directory that answers right now, or null when none does
+     * within [attempts] streams tried (so a bad run ends instead of looping). Stations in [tried] are not
+     * picked again, and each one tried is added to it. Directory errors are thrown as [java.io.IOException].
+     */
+    suspend fun randomReachable(tried: MutableSet<String> = HashSet(), attempts: Int = SHUFFLE_ATTEMPTS): RadioStation? {
+        var left = attempts
+        repeat(SHUFFLE_DRAWS) {
+            // A station with a few votes at least has been listened to by someone; the unvoted only when nothing else is left.
+            val drawn = withContext(Dispatchers.IO) {
+                stations(getArray(randomPath(SHUFFLE_POOL)))
+            }.filter { it.stationUuid !in tried }.shuffled()
+            for (station in drawn.sortedByDescending { it.votes >= SHUFFLE_MIN_VOTES }) {
+                if (left <= 0) return null
+                left--
+                tried += station.stationUuid
+                if (reachable(station.streamUrl)) return station
+            }
+        }
+        return null
+    }
+
+    /**
+     * Whether [streamUrl] answers like a stream: a success status and an audio (or HLS playlist)
+     * content type. Only the headers are read; the body of a live stream is never.
+     */
+    internal suspend fun reachable(streamUrl: String): Boolean = withContext(Dispatchers.IO) {
+        if (!playable(streamUrl)) return@withContext false
+        try {
+            val req = Request.Builder().url(streamUrl.trim()).header("User-Agent", USER_AGENT).header("Icy-MetaData", "0").build()
+            probe.newCall(req).execute().use { r -> r.isSuccessful && audioContentType(r.header("Content-Type")) }
+        } catch (e: java.io.IOException) {
+            false
+        } catch (e: IllegalArgumentException) {
+            false
+        }
+    }
+
+    /** Whether a Content-Type names something a radio player plays (a missing one is not trusted). */
+    internal fun audioContentType(contentType: String?): Boolean {
+        val type = contentType?.substringBefore(';')?.trim()?.lowercase() ?: return false
+        return type.startsWith("audio/") || type == "application/ogg" || type == "application/vnd.apple.mpegurl" ||
+            type == "application/x-mpegurl" || type == "application/octet-stream" || type == "binary/octet-stream"
+    }
 
     /** The station [uuid] names (the id the directory's site shows); none if it has no such station. */
     suspend fun byUuid(uuid: String): RadioResults = withContext(Dispatchers.IO) {
@@ -231,57 +299,6 @@ object RadioBrowserApi {
         }
         throw java.io.IOException("radio-browser.info did not answer", failure)
     }
-
-    /**
-     * A handful of well-known public-broadcaster stations, shown on "Popular" before (and
-     * regardless of) any directory call: the screen has something to show the instant it opens,
-     * and stays useful even if the directory or this device's network has a bad moment. Public
-     * broadcaster streams rather than commercial ones, since their URLs change far less often.
-     */
-    val curatedPopular: List<RadioStation> = listOf(
-        RadioStation(
-            stationUuid = "${CURATED_PREFIX}de-bayern3", name = "Bayern 3",
-            streamUrl = "https://dispatcher.rndfnk.com/br/br3/live/mp3/128/stream.mp3",
-            homepage = "https://www.br.de/radio/bayern-3/", favicon = "", tags = listOf("pop"),
-            country = "Germany", countryCode = "DE", language = "german", codec = "MP3",
-            bitrateKbps = 128, votes = 0, clickCount = 0, lastCheckOk = true,
-        ),
-        RadioStation(
-            stationUuid = "${CURATED_PREFIX}de-wdr2", name = "WDR 2",
-            streamUrl = "https://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3",
-            homepage = "https://www1.wdr.de/radio/wdr2/", favicon = "", tags = listOf("pop"),
-            country = "Germany", countryCode = "DE", language = "german", codec = "MP3",
-            bitrateKbps = 128, votes = 0, clickCount = 0, lastCheckOk = true,
-        ),
-        RadioStation(
-            stationUuid = "${CURATED_PREFIX}de-ndr2", name = "NDR 2",
-            streamUrl = "https://ndr-ndr2-niedersachsen.cast.addradio.de/ndr/ndr2/niedersachsen/mp3/128/stream.mp3",
-            homepage = "https://www.ndr.de/ndr2/", favicon = "", tags = listOf("pop"),
-            country = "Germany", countryCode = "DE", language = "german", codec = "MP3",
-            bitrateKbps = 128, votes = 0, clickCount = 0, lastCheckOk = true,
-        ),
-        RadioStation(
-            stationUuid = "${CURATED_PREFIX}nl-radio2", name = "NPO Radio 2",
-            streamUrl = "https://icecast.omroep.nl/radio2-bb-mp3",
-            homepage = "https://www.nporadio2.nl/", favicon = "", tags = listOf("pop"),
-            country = "Netherlands", countryCode = "NL", language = "dutch", codec = "MP3",
-            bitrateKbps = 128, votes = 0, clickCount = 0, lastCheckOk = true,
-        ),
-        RadioStation(
-            stationUuid = "${CURATED_PREFIX}nl-3fm", name = "NPO 3FM",
-            streamUrl = "https://icecast.omroep.nl/3fm-bb-mp3",
-            homepage = "https://www.3fm.nl/", favicon = "", tags = listOf("alternative"),
-            country = "Netherlands", countryCode = "NL", language = "dutch", codec = "MP3",
-            bitrateKbps = 128, votes = 0, clickCount = 0, lastCheckOk = true,
-        ),
-        RadioStation(
-            stationUuid = "${CURATED_PREFIX}nl-radio1", name = "NPO Radio 1",
-            streamUrl = "https://icecast.omroep.nl/radio1-bb-mp3",
-            homepage = "https://www.nporadio1.nl/", favicon = "", tags = listOf("news"),
-            country = "Netherlands", countryCode = "NL", language = "dutch", codec = "MP3",
-            bitrateKbps = 128, votes = 0, clickCount = 0, lastCheckOk = true,
-        ),
-    )
 
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
     private fun JsonObject.str(name: String): String? = (this[name] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull

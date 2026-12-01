@@ -2212,6 +2212,19 @@ object LocalPlayer {
     fun knownLength(): Long? = if (CastPlayback.active) null else exo?.duration?.takeIf { it != C.TIME_UNSET && it > 0 }
     /** How far ahead of the position the song is loaded, ms (null: nothing playing here); read by "Stats for nerds" only. */
     fun bufferedAheadMs(): Long? = if (CastPlayback.active) null else exo?.let { (it.bufferedPosition - it.currentPosition).coerceAtLeast(0L) }
+    /** The tracks of the item playing and the ones chosen (with the stream's own metadata), or null; read by "Stats for nerds" only. */
+    fun currentTracks(): androidx.media3.common.Tracks? = if (CastPlayback.active) null else exo?.currentTracks
+    /** The manifest of the item playing (an HLS playlist: HlsManifest), or null; read by "Stats for nerds" only. */
+    fun currentManifest(): Any? = if (CastPlayback.active) null else exo?.currentManifest
+    /** How much of the item has been loaded, ms from its start (null: nothing playing here); read by "Stats for nerds" only. */
+    fun bufferedPositionMs(): Long? = if (CastPlayback.active) null else exo?.bufferedPosition
+    /** The title the stream itself announces now (a station's "StreamTitle"), or null when it announces none; read by "Stats for nerds" only. */
+    fun streamTitle(): String? {
+        val player = exo?.takeIf { !CastPlayback.active } ?: return null
+        val announced = player.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+        val own = player.currentMediaItem?.mediaMetadata?.title?.toString()
+        return announced?.takeIf { it != own }
+    }
     fun current(): LocalTrack? = exo?.currentMediaItemIndex?.let { tracks.getOrNull(it) }
 
     /**

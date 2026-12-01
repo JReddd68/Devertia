@@ -123,6 +123,8 @@ class PlayerViewModel constructor(private val currentSongState: CurrentSongState
         currentSongState.updateRepeatState(repeatState)
     }
     fun updateLikeState(likeState : Boolean){
+        // A Live Radio station is saved as a radio favorite, never in Spotify's Liked Songs.
+        if (com.music.spotui.radio.RadioPlayer.setCurrentFavorite(likeState)) return
         SongPlayer.setLiked(likeState)
     }
 }
