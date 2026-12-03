@@ -1842,6 +1842,7 @@ object SongPlayer {
     /** When the user last skipped, went back, paused, played or picked a song (elapsedRealtime). */
     @Volatile private var userActedAt = 0L
     private fun userActed() {
+        VolumePlayback.cancelResume()
         userActedAt = android.os.SystemClock.elapsedRealtime()
         if (MyspotiRuntime.isStarted) runCatching { MyspotiRuntime.spotify.player.noteUserAction() }
         invalidateHandoff()

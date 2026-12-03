@@ -1,0 +1,6 @@
+<resources>
+    <string name="volume_pause_zero_title">Pause at zero volume</string>
+    <string name="volume_pause_zero_detail">Pause playback when media volume reaches zero.</string>
+    <string name="volume_resume_positive_title">Resume when volume increases</string>
+    <string name="volume_resume_positive_detail">Resume playback paused by zero volume when media volume increases.</string>
+</resources>

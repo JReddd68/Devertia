@@ -355,6 +355,24 @@ private fun PlaybackPage(navController: NavController, open: (SettingsPage) -> U
         }
     }
     ImmersivePage(title = stringResource(R.string.settings_section_playback), onBack = back) {
+        immersiveGroup("volume_playback") {
+            row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.volume_pause_zero_title),
+                    detail = stringResource(R.string.volume_pause_zero_detail),
+                    checked = com.music.spotui.di.VolumePlayback.pauseAtZero,
+                    onChecked = { com.music.spotui.di.VolumePlayback.setPause(it) },
+                )
+            }
+            row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.volume_resume_positive_title),
+                    detail = stringResource(R.string.volume_resume_positive_detail),
+                    checked = com.music.spotui.di.VolumePlayback.resumeAboveZero,
+                    onChecked = { com.music.spotui.di.VolumePlayback.setResume(it) },
+                )
+            }
+        }
         if (ext != null && extHeader != null) extensionSectionGroup(ext, extHeader)
         if (ext?.hidesAppQuality != true) immersiveGroup("quality", footerRes = R.string.quality_streaming_detail) {
             row { ImmersiveGroupRow(stringResource(R.string.quality_streaming_wifi_title), value = stringResource(label(wifi)), chevron = true, onClick = { open(SettingsPage.StreamingWifi) }) }

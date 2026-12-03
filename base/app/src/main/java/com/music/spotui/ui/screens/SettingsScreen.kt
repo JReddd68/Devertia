@@ -177,6 +177,18 @@ fun SettingsScreen(navController: NavController) {
             val session by com.music.spotui.extensions.Extensions.sessionSource.collectAsStateWithLifecycle()
             if (tab == 0) {
             Section(R.string.settings_section_playback)
+            OptionRow(
+                label = stringResource(R.string.volume_pause_zero_title),
+                detail = stringResource(R.string.volume_pause_zero_detail),
+                checked = com.music.spotui.di.VolumePlayback.pauseAtZero,
+                onChecked = { com.music.spotui.di.VolumePlayback.setPause(it) },
+            )
+            OptionRow(
+                label = stringResource(R.string.volume_resume_positive_title),
+                detail = stringResource(R.string.volume_resume_positive_detail),
+                checked = com.music.spotui.di.VolumePlayback.resumeAboveZero,
+                onChecked = { com.music.spotui.di.VolumePlayback.setResume(it) },
+            )
             // An extension above Spotify: its settings, and Spotify's quality (kept, still used for what Spotify plays) leaves.
             val ext = remember(registry, session) { com.music.spotui.extensions.Extensions.sectionPlacement(app.myspoti.extensions.SettingSection.PLAYBACK) }
             ext?.let { ExtensionSectionSettings(it) }
