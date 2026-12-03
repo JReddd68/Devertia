@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Теми</string>
+    <string name="wallpaper_title">Шпалери</string>
+    <string name="themes_section_add">Додати тему</string>
+    <string name="setup_account_title">Музичний обліковий запис</string>
+    <string name="immersive_player_lyrics_fullscreen">Текст пісні на весь екран</string>
+    <string name="live_radio_shuffle">Увімкнути випадкову станцію</string>
+</resources>

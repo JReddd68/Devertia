@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">தீம்கள்</string>
+    <string name="wallpaper_title">பின்னணி படம்</string>
+    <string name="themes_section_add">தீமைச் சேர்</string>
+    <string name="setup_account_title">இசைக் கணக்கு</string>
+    <string name="immersive_player_lyrics_fullscreen">முழுத்திரையில் பாடல் வரிகள்</string>
+    <string name="live_radio_shuffle">சீரற்ற வானொலி நிலையத்தை இயக்கு</string>
+</resources>

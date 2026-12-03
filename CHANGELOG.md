@@ -4,6 +4,8 @@ Each release on GitHub shows its section below. The app shows it too when it off
 
 ## Unreleased
 
+- **Translations**: filled missing Russian interface and Wear OS strings, and translated labels for themes, wallpapers, account selection, full-screen lyrics and radio in other supported languages.
+
 - **Korean**: expanded the Korean translation across the Android app, playback notifications and Wear OS companion.
 
 - **Spotify playback recovery**: a failed native stream no longer claims it is still playing. When the web player acknowledges Next without moving, Revera retries the intended track only once before reloading the player.

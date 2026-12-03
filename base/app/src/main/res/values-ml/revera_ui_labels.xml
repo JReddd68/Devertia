@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">തീമുകൾ</string>
+    <string name="wallpaper_title">വാൾപേപ്പർ</string>
+    <string name="themes_section_add">തീം ചേർക്കുക</string>
+    <string name="setup_account_title">സംഗീത അക്കൗണ്ട്</string>
+    <string name="immersive_player_lyrics_fullscreen">പൂർണ്ണ സ്‌ക്രീനിൽ ഗാനവരികൾ</string>
+    <string name="live_radio_shuffle">ക്രമരഹിതമായി ഒരു സ്റ്റേഷൻ പ്ലേ ചെയ്യുക</string>
+</resources>

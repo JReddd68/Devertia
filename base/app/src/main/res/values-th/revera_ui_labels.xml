@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">ธีม</string>
+    <string name="wallpaper_title">วอลเปเปอร์</string>
+    <string name="themes_section_add">เพิ่มธีม</string>
+    <string name="setup_account_title">บัญชีเพลง</string>
+    <string name="immersive_player_lyrics_fullscreen">เนื้อเพลงแบบเต็มหน้าจอ</string>
+    <string name="live_radio_shuffle">เล่นสถานีแบบสุ่ม</string>
+</resources>

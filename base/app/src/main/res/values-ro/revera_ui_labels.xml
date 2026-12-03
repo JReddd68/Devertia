@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Teme</string>
+    <string name="wallpaper_title">Imagine de fundal</string>
+    <string name="themes_section_add">Adaugă o temă</string>
+    <string name="setup_account_title">Cont de muzică</string>
+    <string name="immersive_player_lyrics_fullscreen">Versuri pe ecran complet</string>
+    <string name="live_radio_shuffle">Redă un post aleatoriu</string>
+</resources>

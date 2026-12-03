@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Temas</string>
+    <string name="wallpaper_title">Imagem de fundo</string>
+    <string name="themes_section_add">Adicionar um tema</string>
+    <string name="setup_account_title">Conta de música</string>
+    <string name="immersive_player_lyrics_fullscreen">Letra em ecrã inteiro</string>
+    <string name="live_radio_shuffle">Reproduzir uma estação aleatória</string>
+</resources>

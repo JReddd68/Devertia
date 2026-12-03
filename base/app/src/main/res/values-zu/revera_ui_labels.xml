@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Amatimu</string>
+    <string name="wallpaper_title">Isithombe sangemuva</string>
+    <string name="themes_section_add">Engeza itimu</string>
+    <string name="setup_account_title">I-akhawunti yomculo</string>
+    <string name="immersive_player_lyrics_fullscreen">Amagama engoma esikrinini esigcwele</string>
+    <string name="live_radio_shuffle">Dlala isiteshi esingahleliwe</string>
+</resources>

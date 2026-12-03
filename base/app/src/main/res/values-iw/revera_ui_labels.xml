@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">ערכות נושא</string>
+    <string name="wallpaper_title">תמונת רקע</string>
+    <string name="themes_section_add">הוספת ערכת נושא</string>
+    <string name="setup_account_title">חשבון מוזיקה</string>
+    <string name="immersive_player_lyrics_fullscreen">מילות השיר במסך מלא</string>
+    <string name="live_radio_shuffle">ניגון תחנה אקראית</string>
+</resources>

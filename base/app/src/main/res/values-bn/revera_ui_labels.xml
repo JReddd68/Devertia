@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">থিম</string>
+    <string name="wallpaper_title">ওয়ালপেপার</string>
+    <string name="themes_section_add">থিম যোগ করুন</string>
+    <string name="setup_account_title">সংগীত অ্যাকাউন্ট</string>
+    <string name="immersive_player_lyrics_fullscreen">পূর্ণ পর্দায় গানের কথা</string>
+    <string name="live_radio_shuffle">এলোমেলো স্টেশন চালান</string>
+</resources>

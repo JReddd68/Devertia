@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Θέματα</string>
+    <string name="wallpaper_title">Ταπετσαρία</string>
+    <string name="themes_section_add">Προσθήκη θέματος</string>
+    <string name="setup_account_title">Λογαριασμός μουσικής</string>
+    <string name="immersive_player_lyrics_fullscreen">Στίχοι σε πλήρη οθόνη</string>
+    <string name="live_radio_shuffle">Αναπαραγωγή τυχαίου σταθμού</string>
+</resources>

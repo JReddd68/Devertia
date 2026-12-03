@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">ଥିମ୍‌ଗୁଡ଼ିକ</string>
+    <string name="wallpaper_title">ୱାଲପେପର୍</string>
+    <string name="themes_section_add">ଥିମ୍ ଯୋଡ଼ନ୍ତୁ</string>
+    <string name="setup_account_title">ସଙ୍ଗୀତ ଆକାଉଣ୍ଟ</string>
+    <string name="immersive_player_lyrics_fullscreen">ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନ୍‌ରେ ଗୀତର ଶବ୍ଦ</string>
+    <string name="live_radio_shuffle">ଏକ ଯାଦୃଚ୍ଛିକ ଷ୍ଟେସନ୍ ଚଲାନ୍ତୁ</string>
+</resources>

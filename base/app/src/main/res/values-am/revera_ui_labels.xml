@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">ገጽታዎች</string>
+    <string name="wallpaper_title">የጀርባ ምስል</string>
+    <string name="themes_section_add">ገጽታ አክል</string>
+    <string name="setup_account_title">የሙዚቃ መለያ</string>
+    <string name="immersive_player_lyrics_fullscreen">ባለሙሉ ማያ ገጽ ግጥም</string>
+    <string name="live_radio_shuffle">የዘፈቀደ ጣቢያ አጫውት</string>
+</resources>

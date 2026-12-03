@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Témák</string>
+    <string name="wallpaper_title">Háttérkép</string>
+    <string name="themes_section_add">Téma hozzáadása</string>
+    <string name="setup_account_title">Zenei fiók</string>
+    <string name="immersive_player_lyrics_fullscreen">Dalszöveg teljes képernyőn</string>
+    <string name="live_radio_shuffle">Véletlenszerű állomás lejátszása</string>
+</resources>

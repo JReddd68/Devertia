@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">主题</string>
+    <string name="wallpaper_title">壁纸</string>
+    <string name="themes_section_add">添加主题</string>
+    <string name="setup_account_title">音乐账户</string>
+    <string name="immersive_player_lyrics_fullscreen">全屏歌词</string>
+    <string name="live_radio_shuffle">播放随机电台</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Mandhari</string>
+    <string name="wallpaper_title">Picha ya mandharinyuma</string>
+    <string name="themes_section_add">Ongeza mandhari</string>
+    <string name="setup_account_title">Akaunti ya muziki</string>
+    <string name="immersive_player_lyrics_fullscreen">Mashairi ya wimbo katika skrini nzima</string>
+    <string name="live_radio_shuffle">Cheza stesheni nasibu</string>
+</resources>

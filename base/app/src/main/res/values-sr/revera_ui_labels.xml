@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Теме</string>
+    <string name="wallpaper_title">Позадина</string>
+    <string name="themes_section_add">Додај тему</string>
+    <string name="setup_account_title">Музички налог</string>
+    <string name="immersive_player_lyrics_fullscreen">Текст песме преко целог екрана</string>
+    <string name="live_radio_shuffle">Пусти насумичну станицу</string>
+</resources>

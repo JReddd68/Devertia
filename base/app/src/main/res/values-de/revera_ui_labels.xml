@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Designs</string>
+    <string name="wallpaper_title">Hintergrundbild</string>
+    <string name="themes_section_add">Design hinzufügen</string>
+    <string name="setup_account_title">Musikkonto</string>
+    <string name="immersive_player_lyrics_fullscreen">Songtext im Vollbild</string>
+</resources>

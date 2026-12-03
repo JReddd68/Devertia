@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Gaiak</string>
+    <string name="wallpaper_title">Horma-papera</string>
+    <string name="themes_section_add">Gehitu gai bat</string>
+    <string name="setup_account_title">Musika-kontua</string>
+    <string name="immersive_player_lyrics_fullscreen">Letra pantaila osoan</string>
+    <string name="live_radio_shuffle">Erreproduzitu ausazko irrati-kate bat</string>
+</resources>

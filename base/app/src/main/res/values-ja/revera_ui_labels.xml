@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">テーマ</string>
+    <string name="wallpaper_title">壁紙</string>
+    <string name="themes_section_add">テーマを追加</string>
+    <string name="setup_account_title">音楽アカウント</string>
+    <string name="immersive_player_lyrics_fullscreen">全画面で歌詞を表示</string>
+    <string name="live_radio_shuffle">ランダムな放送局を再生</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Temaer</string>
+    <string name="wallpaper_title">Baggrund</string>
+    <string name="themes_section_add">Tilføj et tema</string>
+    <string name="setup_account_title">Musikkonto</string>
+    <string name="immersive_player_lyrics_fullscreen">Sangtekst i fuld skærm</string>
+    <string name="live_radio_shuffle">Afspil en tilfældig station</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Temas</string>
+    <string name="wallpaper_title">Agtergrond</string>
+    <string name="themes_section_add">Voeg ’n tema by</string>
+    <string name="setup_account_title">Musiekrekening</string>
+    <string name="immersive_player_lyrics_fullscreen">Volskerm-lirieke</string>
+    <string name="live_radio_shuffle">Speel ’n ewekansige stasie</string>
+</resources>

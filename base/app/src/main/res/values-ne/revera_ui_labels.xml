@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">थिमहरू</string>
+    <string name="wallpaper_title">वालपेपर</string>
+    <string name="themes_section_add">थिम थप्नुहोस्</string>
+    <string name="setup_account_title">संगीत खाता</string>
+    <string name="immersive_player_lyrics_fullscreen">पूरा स्क्रिनमा गीतका शब्दहरू</string>
+    <string name="live_radio_shuffle">अनियमित स्टेसन बजाउनुहोस्</string>
+</resources>

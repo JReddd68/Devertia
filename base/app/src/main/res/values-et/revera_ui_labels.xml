@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Kujundused</string>
+    <string name="wallpaper_title">Taustapilt</string>
+    <string name="themes_section_add">Lisa kujundus</string>
+    <string name="setup_account_title">Muusikakonto</string>
+    <string name="immersive_player_lyrics_fullscreen">Laulusõnad täisekraanil</string>
+    <string name="live_radio_shuffle">Esita juhuslikku jaama</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">پوسته‌ها</string>
+    <string name="wallpaper_title">تصویر پس‌زمینه</string>
+    <string name="themes_section_add">افزودن پوسته</string>
+    <string name="setup_account_title">حساب موسیقی</string>
+    <string name="immersive_player_lyrics_fullscreen">متن ترانه در تمام صفحه</string>
+    <string name="live_radio_shuffle">پخش یک ایستگاه تصادفی</string>
+</resources>

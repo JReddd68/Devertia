@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">ಥೀಮ್‌ಗಳು</string>
+    <string name="wallpaper_title">ವಾಲ್‌ಪೇಪರ್</string>
+    <string name="themes_section_add">ಥೀಮ್ ಸೇರಿಸಿ</string>
+    <string name="setup_account_title">ಸಂಗೀತ ಖಾತೆ</string>
+    <string name="immersive_player_lyrics_fullscreen">ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ಹಾಡಿನ ಸಾಹಿತ್ಯ</string>
+    <string name="live_radio_shuffle">ಯಾದೃಚ್ಛಿಕ ಕೇಂದ್ರವನ್ನು ಪ್ಲೇ ಮಾಡಿ</string>
+</resources>

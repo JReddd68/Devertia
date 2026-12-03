@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Þemu</string>
+    <string name="wallpaper_title">Bakgrunnsmynd</string>
+    <string name="themes_section_add">Bæta við þema</string>
+    <string name="setup_account_title">Tónlistarreikningur</string>
+    <string name="immersive_player_lyrics_fullscreen">Söngtexti á öllum skjánum</string>
+    <string name="live_radio_shuffle">Spila handahófskennda stöð</string>
+</resources>

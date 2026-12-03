@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Tema</string>
+    <string name="wallpaper_title">Kertas dinding</string>
+    <string name="themes_section_add">Tambah tema</string>
+    <string name="setup_account_title">Akaun muzik</string>
+    <string name="immersive_player_lyrics_fullscreen">Lirik skrin penuh</string>
+    <string name="live_radio_shuffle">Mainkan stesen rawak</string>
+</resources>

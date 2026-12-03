@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">థీమ్‌లు</string>
+    <string name="wallpaper_title">వాల్‌పేపర్</string>
+    <string name="themes_section_add">థీమ్‌ను జోడించండి</string>
+    <string name="setup_account_title">సంగీత ఖాతా</string>
+    <string name="immersive_player_lyrics_fullscreen">పూర్తి స్క్రీన్‌లో పాట సాహిత్యం</string>
+    <string name="live_radio_shuffle">యాదృచ్ఛిక స్టేషన్‌ను ప్లే చేయండి</string>
+</resources>

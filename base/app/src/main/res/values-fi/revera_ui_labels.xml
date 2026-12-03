@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Teemat</string>
+    <string name="wallpaper_title">Taustakuva</string>
+    <string name="themes_section_add">Lisää teema</string>
+    <string name="setup_account_title">Musiikkitili</string>
+    <string name="immersive_player_lyrics_fullscreen">Sanoitukset koko näytöllä</string>
+    <string name="live_radio_shuffle">Toista satunnaista asemaa</string>
+</resources>

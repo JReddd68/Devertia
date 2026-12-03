@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Temos</string>
+    <string name="wallpaper_title">Fono paveikslėlis</string>
+    <string name="themes_section_add">Pridėti temą</string>
+    <string name="setup_account_title">Muzikos paskyra</string>
+    <string name="immersive_player_lyrics_fullscreen">Dainos žodžiai visame ekrane</string>
+    <string name="live_radio_shuffle">Leisti atsitiktinę stotį</string>
+</resources>

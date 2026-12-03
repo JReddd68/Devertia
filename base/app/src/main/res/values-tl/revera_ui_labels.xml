@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Mga tema</string>
+    <string name="wallpaper_title">Wallpaper</string>
+    <string name="themes_section_add">Magdagdag ng tema</string>
+    <string name="setup_account_title">Account sa musika</string>
+    <string name="immersive_player_lyrics_fullscreen">Mga liriko sa buong screen</string>
+    <string name="live_radio_shuffle">Magpatugtog ng random na istasyon</string>
+</resources>

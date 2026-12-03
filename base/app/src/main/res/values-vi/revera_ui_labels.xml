@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Giao diện</string>
+    <string name="wallpaper_title">Hình nền</string>
+    <string name="themes_section_add">Thêm giao diện</string>
+    <string name="setup_account_title">Tài khoản nhạc</string>
+    <string name="immersive_player_lyrics_fullscreen">Lời bài hát toàn màn hình</string>
+    <string name="live_radio_shuffle">Phát một đài ngẫu nhiên</string>
+</resources>

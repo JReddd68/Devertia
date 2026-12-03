@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Motivy</string>
+    <string name="wallpaper_title">Tapeta</string>
+    <string name="themes_section_add">Přidat motiv</string>
+    <string name="setup_account_title">Hudební účet</string>
+    <string name="immersive_player_lyrics_fullscreen">Text písně na celé obrazovce</string>
+    <string name="live_radio_shuffle">Přehrát náhodnou stanici</string>
+</resources>

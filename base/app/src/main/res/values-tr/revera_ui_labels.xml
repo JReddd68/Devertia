@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Temalar</string>
+    <string name="wallpaper_title">Duvar kâğıdı</string>
+    <string name="themes_section_add">Tema ekle</string>
+    <string name="setup_account_title">Müzik hesabı</string>
+    <string name="immersive_player_lyrics_fullscreen">Tam ekran şarkı sözleri</string>
+    <string name="live_radio_shuffle">Rastgele bir istasyon çal</string>
+</resources>

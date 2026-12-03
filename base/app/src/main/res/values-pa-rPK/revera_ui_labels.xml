@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">تھیمز</string>
+    <string name="wallpaper_title">وال پیپر</string>
+    <string name="themes_section_add">تھیم شامل کرو</string>
+    <string name="setup_account_title">موسیقی دا کھاتا</string>
+    <string name="immersive_player_lyrics_fullscreen">پوری سکرین تے گیت دے بول</string>
+    <string name="live_radio_shuffle">کوئی وی سٹیشن چلا دیو</string>
+</resources>

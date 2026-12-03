@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">थीम</string>
+    <string name="wallpaper_title">वॉलपेपर</string>
+    <string name="themes_section_add">थीम जोडा</string>
+    <string name="setup_account_title">संगीत खाते</string>
+    <string name="immersive_player_lyrics_fullscreen">पूर्ण स्क्रीनवर गाण्याचे बोल</string>
+    <string name="live_radio_shuffle">यादृच्छिक स्टेशन वाजवा</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">Mövzular</string>
+    <string name="wallpaper_title">Divar kağızı</string>
+    <string name="themes_section_add">Mövzu əlavə et</string>
+    <string name="setup_account_title">Musiqi hesabı</string>
+    <string name="immersive_player_lyrics_fullscreen">Tam ekranda mahnı sözləri</string>
+    <string name="live_radio_shuffle">Təsadüfi stansiya səsləndir</string>
+</resources>

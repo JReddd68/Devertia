@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="themes_title">السمات</string>
+    <string name="wallpaper_title">الخلفية</string>
+    <string name="themes_section_add">إضافة سمة</string>
+    <string name="setup_account_title">حساب الموسيقى</string>
+    <string name="immersive_player_lyrics_fullscreen">كلمات الأغنية بملء الشاشة</string>
+    <string name="live_radio_shuffle">تشغيل محطة عشوائية</string>
+</resources>

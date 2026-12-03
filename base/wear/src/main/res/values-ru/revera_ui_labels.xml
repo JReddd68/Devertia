@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_no_phone">Откройте Revera на телефоне и войдите в аккаунт. Убедитесь, что часы подключены.</string>
+    <string name="wear_loading">Загрузка…</string>
+    <string name="wear_nothing_playing">Ничего не воспроизводится</string>
+    <string name="wear_library">Моя музыка</string>
+    <string name="wear_retry">Попробовать снова</string>
+    <string name="wear_failed">Не удалось выполнить действие: %1$s</string>
+    <string name="wear_playing_channel">Воспроизведение</string>
+    <string name="wear_extensions_sync">Расширения с телефона</string>
+    <string name="wear_extensions_count">На часах: %1$d</string>
+    <string name="wear_extensions_synced">Скопировано на часы: %1$d</string>
+    <string name="wear_previous">Предыдущий трек</string>
+    <string name="wear_play">Воспроизвести</string>
+    <string name="wear_pause">Пауза</string>
+    <string name="wear_next">Следующий трек</string>
+</resources>
