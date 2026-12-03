@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_detail_pause">일시 정지</string>
+    <string name="immersive_detail_save">라이브러리에 저장</string>
+    <string name="immersive_detail_unsave">라이브러리에서 삭제</string>
+    <string name="immersive_detail_find">목록에서 찾기</string>
+    <string name="immersive_detail_smart_shuffle_on">스마트 셔플 켜짐: 권장사항이 셔플 목록에 추가됩니다.</string>
+    <string name="immersive_detail_more">더</string>
+    <string name="immersive_detail_less">더 적은</string>
+    <string name="immersive_detail_featured_on">특집</string>
+    <string name="immersive_detail_remove_local">이 재생목록에서 삭제</string>
+    <string name="immersive_detail_follow">따르다</string>
+    <string name="immersive_detail_unfollow">언팔로우</string>
+</resources>

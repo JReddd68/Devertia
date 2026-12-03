@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_hide_audiobooks_title">홈에서 오디오북 숨기기</string>
+    <string name="settings_hide_audiobooks_detail">홈에서 오디오북과 챕터를 제거합니다. 팟캐스트를 유지하다</string>
+</resources>

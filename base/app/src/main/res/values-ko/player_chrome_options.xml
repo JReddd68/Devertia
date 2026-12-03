@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chrome_handle">플레이어 드래그 핸들 표시</string>
+    <string name="chrome_handle_detail">핸들이 숨겨져 있어도 스와이프 동작을 유지합니다.</string>
+    <string name="chrome_stats">통계 바로가기</string>
+    <string name="chrome_stats_detail">플레이어 오른쪽 하단에 전문 통계 표시</string>
+    <string name="chrome_canvas">방해받지 않는 캔버스</string>
+    <string name="chrome_canvas_detail">Canvas가 재생되는 동안 재생 컨트롤을 숨깁니다. 동영상을 탭하여 보여주세요.</string>
+    <string name="player_cover_fullscreen">전체 화면 커버 아트</string>
+    <string name="player_cover_fullscreen_detail">커버 아트로 플레이어를 채우세요. 크기 슬라이더를 사용하려면 끄세요</string>
+    <string name="player_cover_size">표지 아트 크기</string>
+    <string name="player_cover_size_detail">전체 화면 아래에서 표지 크기 조정</string>
+</resources>

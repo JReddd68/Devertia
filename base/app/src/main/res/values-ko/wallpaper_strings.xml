@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_title">벽지</string>
+    <string name="wallpaper_detail">모든 페이지 뒤에 있는 사진이나 비디오</string>
+    <string name="wallpaper_value_off">끔</string>
+    <string name="wallpaper_value_picture">그림</string>
+    <string name="wallpaper_value_video">동영상</string>
+    <string name="wallpaper_section_source">선택하다</string>
+    <string name="wallpaper_phone">휴대전화에서</string>
+    <string name="wallpaper_phone_detail">사진이나 비디오; 앱에 복사되기 때문에 연결 없이도 재생됩니다</string>
+    <string name="wallpaper_link_title">링크에서</string>
+    <string name="wallpaper_link_detail">사진이나 비디오의 https 주소</string>
+    <string name="wallpaper_link_picture">그림으로 사용</string>
+    <string name="wallpaper_link_video">영상으로 활용</string>
+    <string name="wallpaper_link_bad">공개 사이트의 https 주소가 아닙니다.</string>
+    <string name="wallpaper_section_packs">확장 프로그램에서</string>
+    <string name="wallpaper_packs_none">배경화면을 제공하는 확장 프로그램은 여기에 표시됩니다.</string>
+    <string name="wallpaper_video_badge">동영상</string>
+    <string name="wallpaper_picture_badge">그림</string>
+    <string name="wallpaper_section_dim">디밍</string>
+    <string name="wallpaper_dim">디밍</string>
+    <string name="wallpaper_dim_detail">페이지 색상이 배경화면을 덮으므로 텍스트를 쉽게 읽을 수 있습니다.</string>
+    <string name="wallpaper_remove">벽지를 제거하세요</string>
+    <string name="wallpaper_note">동영상은 소리 없이 재생되며 앱이 화면에 표시되지 않거나 절전 기능이 켜져 있으면 중지됩니다. 플레이어와 전체 화면 커버는 자신만의 모습을 유지합니다.</string>
+    <string name="wallpaper_hidden_black">검정색 배경이 켜져 있는 동안 숨겨집니다.</string>
+    <string name="wallpaper_hidden_extension">숨김:이 배경화면의 원본 확장 프로그램이 꺼져 있습니다.</string>
+    <string name="wallpaper_too_big">파일이 너무 큽니다(사진 25MB, 동영상 250MB).</string>
+    <string name="wallpaper_unsupported">해당 파일은 휴대폰에서 표시할 수 있는 사진이나 동영상이 아닙니다.</string>
+    <string name="wallpaper_failed">파일을 읽을 수 없습니다.</string>
+</resources>

@@ -144,4 +144,5 @@
     <string name="find_in_context_edit_text_liked_songs_hint" formatted="false">좋아요 표시한 곡에서 찾기</string>
     <string name="find_in_context_edit_text_playlist_hint" formatted="false">플레이리스트에서 찾기</string>
     <string name="assisted_curation_search_empty_view_no_result_title" formatted="false">\"%1$s\"을(를) 찾을 수 없습니다.</string>
+    <string name="lyrics_badge_content_description" formatted="false">가사 있음</string>
 </resources>

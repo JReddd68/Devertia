@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_automix_session">DJ 세션</string>
+    <string name="settings_automix_session_detail">음악 섹션이 끝나기 전에 전환을 시작하도록 하세요. 각 노래를 더 많이 보관하려면 끄세요.</string>
+    <string name="settings_automix_segue">계획 기반 전환</string>
+    <string name="settings_automix_segue_detail">더 엄격한 제한이 있는 전환을 선택하고 재생하는 새로운 방법: 한 쌍이 혼합되지 않은 상태로 유지될 수 있습니다. 이전 항목으로 돌아가려면 끄세요.</string>
+</resources>

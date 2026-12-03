@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_code_title">%1$s 의 코드가 변경되었습니다(%2$d 라인, +%3$d /−%4$d)</string>
+    <string name="update_code_body">이 확장은 강력한 권한(중요한 작업 또는 광범위한 네트워크 액세스)을 보유하므로 사용자의 승인 없이는 새 코드가 실행되지 않습니다.</string>
+    <string name="update_code_files">변경된 파일:%1$s</string>
+    <string name="update_code_update">업데이트</string>
+    <string name="update_code_later">지금은 아님</string>
+    <string name="update_check_waiting">업데이트 발견됨: 24시간 내에 자동으로 적용됩니다.</string>
+    <string name="update_check_repo_changed">업데이트 거부됨: 저장소가 소유자를 변경했습니다.</string>
+    <string name="update_repo_changed_title">저장소 소유자가 변경됨</string>
+    <string name="update_repo_changed_body">이 저장소는 동일한 이름으로 재등록되거나 이전되었으므로 업데이트가 차단됩니다. 새 소유자를 신뢰하는 경우에만 제거하거나 다시 설치하십시오.</string>
+    <string name="update_author_owner">작성자:%1$s · 저장소 작성자:%2$s</string>
+    <string name="update_author_unverified">작성자:%1$s · 확인되지 않음</string>
+</resources>

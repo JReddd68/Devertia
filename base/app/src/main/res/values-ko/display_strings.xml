@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smooth_display_title">부드러운 화면</string>
+    <string name="smooth_display_summary">앱을 사용하는 동안 기기에서 지원하는 가장 높은 화면 주사율(최대 120Hz)을 사용합니다.</string>
+    <string name="thermal_guard_title">과열 시 성능 조절</string>
+    <string name="thermal_guard_summary">기기가 뜨거워지면 화면 주사율을 60Hz로 낮추고, 식을 때까지 동영상 배경화면과 움직이는 앨범 커버를 일시 중지합니다.</string>
+    <string name="thermal_guard_active">기기가 뜨거워 화면 주사율을 최대 60Hz로 제한하고 애니메이션을 줄였습니다.</string>
+</resources>

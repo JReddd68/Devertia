@@ -9,4 +9,5 @@
     <string name="metadata_reset">기본 순서로 되돌리기</string>
     <string name="metadata_not_on_spotify">Spotify에서 찾을 수 없음: 이 곡은 아직 재생할 수 없습니다</string>
     <string name="metadata_switch">%1$s에 묻기</string>
+    <string name="metadata_spotify_no_answer">Spotify가 응답하지 않았습니다. 곡을 다시 눌러 주세요.</string>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="artwork_loop_title">앨범 아트워크 애니메이션</string>
+    <string name="artwork_loop_detail">노래가 재생되는 동안 표지를 천천히 확대/축소하세요.</string>
+</resources>

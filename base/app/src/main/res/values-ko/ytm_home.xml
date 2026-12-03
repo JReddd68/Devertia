@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ytm_pinned">고정됨</string>
+    <string name="ytm_pin_speed_dial">단축 다이얼에 고정</string>
+    <string name="ytm_unpin_speed_dial">단축 다이얼에서 고정 해제</string>
+    <string name="ytm_save_library">라이브러리에 저장</string>
+    <string name="ytm_remove_library">라이브러리에서 삭제</string>
+    <string name="ytm_unlike">좋아요 취소</string>
+    <string name="ytm_open">열기</string>
+    <string name="ytm_not_interested">관심 없음</string>
+    <string name="ytm_load_more_error">추천을 더 로드할 수 없습니다.</string>
+    <string name="ytm_browse_error">선택한 항목을 로드할 수 없습니다.</string>
+    <string name="ytm_playback_failed">YouTube Music에서 재생을 시작하지 못했습니다. 인터넷 연결과 계정을 확인해 주세요.</string>
+    <string name="ytm_like">좋아요</string>
+    <string name="ytm_dislike">싫어요</string>
+    <string name="ytm_undislike">싫어요 취소</string>
+    <string name="ytm_rename_playlist">재생목록 이름 바꾸기</string>
+    <string name="ytm_delete_playlist">재생목록 삭제</string>
+    <string name="ytm_save">저장</string>
+    <string name="ytm_queue_filters_loading">추천 불러오는 중…</string>
+    <string name="ytm_queue_filters_error">추천을 불러오지 못했습니다.</string>
+    <string name="ytm_queue_filters_empty">이 곡에 사용할 수 있는 재생 대기열 필터가 없습니다.</string>
+    <string name="ytm_queue_filter_applied">추천: %1$s</string>
+    <string name="ytm_radio_queue_loading">라디오 추천 로드 중…</string>
+    <string name="ytm_continue_after_playlist_title">재생목록이 끝나면 계속 재생</string>
+    <string name="ytm_continue_after_playlist_detail">재생목록이 끝나면 YouTube Music의 비슷한 곡을 이어서 재생합니다. 자동 재생과 인터넷 연결이 필요합니다.</string>
+</resources>

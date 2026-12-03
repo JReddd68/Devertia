@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_no_phone">시계가 연결된 상태에서 로그인하고 휴대폰에서 Revera를 엽니다.</string>
+    <string name="wear_loading">로드 중…</string>
+    <string name="wear_nothing_playing">재생 중인 항목 없음</string>
+    <string name="wear_library">당신의 음악</string>
+    <string name="wear_retry">다시 시도</string>
+    <string name="wear_failed">작동하지 않았습니다:%1$s</string>
+    <string name="wear_playing_channel">재생</string>
+    <string name="wear_extensions_sync">전화번호 확장</string>
+    <string name="wear_extensions_count">시계의%1$d</string>
+    <string name="wear_extensions_synced">%1$d가 시계에 복사되었습니다.</string>
+    <string name="wear_previous">이전</string>
+    <string name="wear_play">재생</string>
+    <string name="wear_pause">일시 정지</string>
+    <string name="wear_next">다음</string>
+</resources>

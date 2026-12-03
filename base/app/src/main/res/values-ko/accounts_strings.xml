@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accounts_title">계정</string>
+    <string name="accounts_switch_row">계정 전환</string>
+    <string name="accounts_switch_row_detail">이 휴대전화의 Spotify 계정</string>
+    <string name="accounts_add">계정 추가</string>
+    <string name="accounts_add_detail">Spotify 의 로그인을 엽니다. 여기 계정은 로그인 상태로 유지됩니다</string>
+    <string name="accounts_add_single_detail">이 계정을 로그아웃하고 Spotify 의 로그인을 엽니다.</string>
+    <string name="accounts_not_signed_in">로그인되지 않음</string>
+    <string name="accounts_in_use">사용 중</string>
+    <string name="accounts_plan_premium">프리미엄</string>
+    <string name="accounts_plan_free">무료</string>
+    <string name="accounts_switch_title">%1$s로 전환하시겠습니까?</string>
+    <string name="accounts_switch_text">재생이 중지됩니다. 다운로드 및 청취 기록은 자체 계정을 따릅니다. 확장 프로그램이 계속 실행됩니다.</string>
+    <string name="accounts_switch_confirm">스위치</string>
+    <string name="accounts_remove">삭제</string>
+    <string name="accounts_remove_title">%1$s를 제거하시겠습니까?</string>
+    <string name="accounts_remove_text">로그인 및 웹 데이터와 청취 기록이이 휴대전화에서 삭제됩니다. 해당 다운로드는 따로 보관되었다가 다시 추가하면 다시 나타납니다.</string>
+    <string name="accounts_footer">각 계정은이 휴대전화에 로그인된 상태로 유지됩니다. 전환하면 재생이 중지됩니다. 다운로드 및 청취 기록은 해당 계정을 따릅니다. 확장 프로그램이 계속 실행됩니다.</string>
+    <string name="accounts_single_footer">이 휴대전화의 WebView는 한 번에 하나의 계정을 유지합니다. 계정을 전환하거나 추가하면이 계정에서 로그아웃되고 Spotify 의 로그인이 열립니다. Android 시스템 WebView를 업데이트하면 여러 계정의 로그인 상태를 유지할 수 있습니다.</string>
+    <string name="accounts_back_to">%1$s로 돌아가기</string>
+</resources>

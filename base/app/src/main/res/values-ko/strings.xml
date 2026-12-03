@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:ns0="http://schemas.android.com/tools">
+    <string name="aa_playlists">플레이리스트</string>
+    <string name="aa_albums">앨범</string>
+    <string name="aa_artists">아티스트</string>
+    <string name="settings_amoled_theme">AMOLED 테마</string>
+    <string name="settings_amoled_theme_subtitle">배터리를 절약하기 위한 순수한 검정색 배경</string>
+    <string name="main_update_available">새로운 업데이트를 사용할 수 있습니다</string>
+    <string name="notif_action_play">재생</string>
+    <string name="notif_action_pause">일시 정지</string>
+    <string name="notif_shuffle_enable">셔플 활성화</string>
+    <string name="notif_shuffle_disable">셔플 비활성화</string>
+    <string name="notif_shuffle_disable_smart">스마트 셔플 비활성화</string>
+    <string name="energy_saver_title" ns0:ignore="MissingTranslation">배터리 절약</string>
+    <string name="energy_saver_summary" ns0:ignore="MissingTranslation">캔버스를 끄고 더 가벼운 비디오와 애니메이션</string>
+    <string name="playback_seek_description" ns0:ignore="MissingTranslation">재생 위치</string>
+    <string name="account_page_title">Spotify 계정</string>
+    <string name="account_page_detail">Spotify 계정의 요금제, 개인정보 및 기기를 관리합니다.</string>
+    <string name="player_source_downloaded">다운로드됨</string>
+    <string name="extension_change_write">이제 Spotify로 보낼 수도 있습니다:%1$s</string>
+    <string name="tv_tab_settings" ns0:ignore="MissingTranslation">설정</string>
+    <string name="tv_blackout_screen" ns0:ignore="MissingTranslation">화면 끄기</string>
+    <string name="tv_blackout_summary" ns0:ignore="MissingTranslation">음악이 계속 재생되는 동안 밤에는 TV 화면을 검은색으로 켜세요. 깨우려면 아무 리모컨 키나 누르세요.</string>
+    <string name="tv_sleep_timer" ns0:ignore="MissingTranslation">취침 타이머</string>
+    <string name="tv_sleep_off" ns0:ignore="MissingTranslation">끔</string>
+    <string name="tv_sleep_end_of_track" ns0:ignore="MissingTranslation">트랙 끝</string>
+    <string name="tv_sleep_minutes" ns0:ignore="MissingTranslation">%1$d 분</string>
+    <string name="tv_settings_connect_title" ns0:ignore="MissingTranslation">Spotify Connect 및 전화 조종</string>
+    <string name="tv_settings_connect_summary" ns0:ignore="MissingTranslation">확장 프로그램 재생을 계정과 동기화하면 Wi-Fi를 통해 휴대폰에서 TV를 제어할 수 있습니다.</string>
+    <string name="tv_settings_autoplay_title" ns0:ignore="MissingTranslation">비슷한 노래 자동재생</string>
+    <string name="tv_settings_autoplay_summary" ns0:ignore="MissingTranslation">재생목록이나 앨범이 종료되어도 유사한 트랙을 계속 재생합니다.</string>
+    <string name="tv_settings_sign_out" ns0:ignore="MissingTranslation">로그아웃</string>
+    <string name="tv_search_button" ns0:ignore="MissingTranslation">검색</string>
+    <string name="tv_clear_button" ns0:ignore="MissingTranslation">지우기</string>
+    <string name="ab_loop_title" ns0:ignore="MissingTranslation">A-B 루프</string>
+    <string name="ab_loop_set_a" ns0:ignore="MissingTranslation">A 지점 설정</string>
+    <string name="ab_loop_set_b" ns0:ignore="MissingTranslation">B 지점 설정</string>
+    <string name="ab_loop_clear" ns0:ignore="MissingTranslation">지우기</string>
+    <string name="ab_loop_waiting_b" ns0:ignore="MissingTranslation">A: %1$s · B 지점 설정</string>
+    <string name="ab_loop_active" ns0:ignore="MissingTranslation">루프%1$s –%2$s</string>
+    <string name="settings_player_lyrics_two_lines_title" ns0:ignore="MissingTranslation">가사 미리보기 줄 수</string>
+    <string name="settings_player_lyrics_two_lines_detail" ns0:ignore="MissingTranslation">플레이어의 가사 미리보기에 1~3줄을 표시합니다.</string>
+    <string name="settings_player_lyrics_lines_1" ns0:ignore="MissingTranslation">1줄</string>
+    <string name="settings_player_lyrics_lines_2" ns0:ignore="MissingTranslation">2줄</string>
+    <string name="settings_player_lyrics_lines_3" ns0:ignore="MissingTranslation">3줄</string>
+    <string name="save_queue_as_playlist" ns0:ignore="MissingTranslation">대기열을 재생목록으로 저장</string>
+    <string name="save_queue_saved" ns0:ignore="MissingTranslation">%1$s에 저장된 대기열</string>
+    <string name="save_queue_failed" ns0:ignore="MissingTranslation">%1$s에 대기열을 저장할 수 없습니다.</string>
+    <string name="output_profiles_title" ns0:ignore="MissingTranslation">출력 오디오 프로필</string>
+    <string name="output_profiles_detail" ns0:ignore="MissingTranslation">USB DAC, 유선 헤드폰, Bluetooth, 스피커 연결 시 스트리밍 품질 자동 전환(활성 네트워크의 경우)</string>
+    <string name="output_profile_default" ns0:ignore="MissingTranslation">기본</string>
+    <string name="nerd_audio_api" ns0:ignore="MissingTranslation">오디오 API</string>
+    <string name="nerd_audio_api_direct" ns0:ignore="MissingTranslation">AudioTrack · 직접/고해상도 가능</string>
+    <string name="nerd_audio_api_mixer" ns0:ignore="MissingTranslation">AudioTrack · Android 믹서</string>
+    <string name="nerd_resampling" ns0:ignore="MissingTranslation">리샘플링</string>
+    <string name="nerd_resampling_no" ns0:ignore="MissingTranslation">없음(원본 샘플링 주파수)</string>
+    <string name="nerd_resampling_yes" ns0:ignore="MissingTranslation">리샘플링됨(%1$s →%2$s)</string>
+    <string name="nerd_bit_perfect" ns0:ignore="MissingTranslation">비트 퍼펙트</string>
+    <string name="nerd_bit_perfect_direct" ns0:ignore="MissingTranslation">활성(직접 USB)</string>
+    <string name="nerd_bit_perfect_dsp" ns0:ignore="MissingTranslation">바이패스됨(EQ/DSP 활성)</string>
+    <string name="nerd_bit_perfect_mixer" ns0:ignore="MissingTranslation">아니요(Android 믹서)</string>
+    <string name="nerd_audio_profile" ns0:ignore="MissingTranslation">오디오 프로필</string>
+    <string name="nerd_profile_wifi" ns0:ignore="MissingTranslation">Wi-Fi</string>
+    <string name="nerd_profile_cellular" ns0:ignore="MissingTranslation">모바일 데이터</string>
+    <string name="queue_surprise_me" ns0:ignore="MissingTranslation">나를 놀라게 해주세요</string>
+    <string name="queue_surprise_started" ns0:ignore="MissingTranslation">%1$s 믹스 재생 중</string>
+    <string name="queue_mood_chill" ns0:ignore="MissingTranslation">편안한 음악</string>
+    <string name="queue_mood_workout" ns0:ignore="MissingTranslation">운동</string>
+    <string name="queue_mood_focus" ns0:ignore="MissingTranslation">집중</string>
+    <string name="queue_mood_party" ns0:ignore="MissingTranslation">파티</string>
+    <string name="queue_mood_late_night" ns0:ignore="MissingTranslation">늦은 밤</string>
+    <string name="queue_mood_discover" ns0:ignore="MissingTranslation">새 음악 발견</string>
+    <string name="queue_mood_added" ns0:ignore="MissingTranslation">재생 대기열에 곡 %1$d개%2$s를 추가했습니다.</string>
+    <string name="queue_mood_empty" ns0:ignore="MissingTranslation">이 분위기에 맞는 새 트랙을 찾을 수 없습니다.</string>
+    <string name="rec_provider_ytmusic" ns0:ignore="MissingTranslation">YT 음악</string>
+    <string name="rec_provider_both" ns0:ignore="MissingTranslation">둘 다</string>
+    <string name="queue_mood_similar" ns0:ignore="MissingTranslation">비슷한</string>
+    <string name="queue_mood_familiar" ns0:ignore="MissingTranslation">친숙한</string>
+    <string name="save_queue_include_current" ns0:ignore="MissingTranslation">현재 재생 중인 트랙 포함</string>
+    <string name="save_queue_include_upcoming" ns0:ignore="MissingTranslation">예정된 컨텍스트 포함</string>
+    <string name="save_queue_track_count" ns0:ignore="MissingTranslation">곡 %1$d개를 저장합니다</string>
+</resources>

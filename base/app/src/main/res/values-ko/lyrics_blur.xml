@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_blur_title">비활성 가사 흐림</string>
+    <string name="settings_lyrics_blur_detail">몰입형에서 비활성 줄과 해당 번역을 흐리게 처리합니다.</string>
+</resources>

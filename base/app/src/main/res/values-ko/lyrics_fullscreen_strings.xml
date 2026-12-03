@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="immersive_player_lyrics_fullscreen">전체 화면 가사</string>
+    <string name="immersive_player_lyrics_fullscreen_exit">전체 화면 가사 닫기</string>
+</resources>
