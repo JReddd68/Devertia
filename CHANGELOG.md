@@ -4,6 +4,7 @@ Each release on GitHub shows its section below. The app shows it too when it off
 
 ## Unreleased
 
+- **Spotify playback recovery**: a failed native stream no longer claims it is still playing. When the web player acknowledges Next without moving, Revera retries the intended track only once before reloading the player.
 - **YouTube Music account**: select YTM for Android Home, library and search, with compact shelves, speed dial, pins, liked music and playlist actions. Streams play through its web player with native controls, background playback and lyrics timed to the actual media position.
 - **YTM downloads and radio**: download tracks and lists through installed download-source extensions, keep their YTM identity and play them locally. Online recommendations can follow single songs and downloads. **Continue after playlist** is a separate switch, off by default; playlist rows no longer include the doubled suggestions YTM returns below its own list. The queue filters use YTM's own choices.
 - **Immersive cover size**: adjust the regular cover with a slider capped at 45% of the previous full-screen expansion range, then use a separate **Full-screen cover art** switch. The regular size is kept when switching modes; labels use Immersive typography.

@@ -66,6 +66,39 @@ class SpotifyPlayerCharacterizationTest {
 
     private fun sent(method: String) = host.calls.filter { it.first == method }
 
+    @Test fun `an acknowledged skip with no track change retries only once before reload`() = time.test {
+        host.post("""{"type":"ready"}""")
+        waitFor("page ready") { bridge.ready.value }
+        host.post(state(track("A"), track("B")))
+        waitFor("song state") { player.state.value?.item?.uri == "spotify:track:A" }
+        var reloads = 0
+        player.reloadHost = { reloads++ }
+        player.next()
+        assertEquals(1, sent("player.next").size)
+        waitFor("targeted recovery", 3_000) { sent("player.play").isNotEmpty() }
+        assertTrue(sent("player.play").single().second.contains("spotify:track:B"))
+        delay(5_000)
+        assertEquals(1, sent("player.play").size, "do not restart the same recovery while it is still pending")
+        waitFor("reload after failed recovery") { reloads == 1 }
+        assertEquals(1, sent("player.play").size)
+    }
+
+    @Test fun `pausing after a lost skip prevents recovery from reloading the player`() = time.test {
+        host.post("""{"type":"ready"}""")
+        waitFor("page ready") { bridge.ready.value }
+        host.post(state(track("A"), track("B")))
+        waitFor("song state") { player.state.value?.item?.uri == "spotify:track:A" }
+        var reloads = 0
+        player.reloadHost = { reloads++ }
+        player.next()
+        waitFor("targeted recovery") { sent("player.play").isNotEmpty() }
+        player.pause()
+        assertEquals(1, sent("player.pause").size)
+        delay(14_000)
+        assertEquals(1, sent("player.play").size)
+        assertEquals(0, reloads)
+    }
+
     private suspend fun adBreak() {
         host.post("""{"type":"ready"}""")
         waitFor("page ready") { bridge.ready.value }

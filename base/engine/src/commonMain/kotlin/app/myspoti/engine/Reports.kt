@@ -28,6 +28,7 @@ internal class Playback(
     val loadWallMs: Long,
     val resolveLatencyMs: Long,
 ) {
+    @Volatile var decoderFailed = false
     var lastPosition = startPosition
     var durationMs = track.metadata.duration
     /**

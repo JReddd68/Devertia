@@ -805,8 +805,12 @@ class NativeEngine(
     // ---------------------------------------------------------------- player input
 
     private fun publishPlayerEvent(p: Playback?, e: PlayerEvent) {
-        if (p == null || current !== p) return
+        if (p == null || current !== p || p.decoderFailed) return
         when (e) {
+            is PlayerEvent.Error -> {
+                p.decoderFailed = true
+                publishNow(null, 0, false)
+            }
             is PlayerEvent.Playing -> publishNow(p, e.positionMs, true)
             is PlayerEvent.Paused -> publishNow(p, e.positionMs, false)
             is PlayerEvent.Seeked -> publishNow(p, e.positionMs, _now.value?.playing == true)

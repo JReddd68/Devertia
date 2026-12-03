@@ -63,6 +63,24 @@ class MirrorModeTest {
     }
 
     @Test
+    fun decoder_failure_releases_playback_ownership_immediately() = runTest {
+        val rig = Rig(backgroundScope)
+        rig.start()
+        rig.engine.handleDealerFrame(rig.replaceState(2, paused = false, seekTo = 0))
+        requireNotNull(rig.player.onEvent).invoke(PlayerEvent.Playing(3_000))
+        assertEquals(rig.trackUriOf(2), rig.engine.now.value?.uri)
+
+        requireNotNull(rig.player.onEvent).invoke(PlayerEvent.Error("decoder failed", 3_000))
+        assertNull(rig.engine.now.value)
+        requireNotNull(rig.player.onEvent).invoke(PlayerEvent.Paused(3_000))
+        assertNull(rig.engine.now.value)
+
+        rig.engine.handleDealerFrame(rig.replaceState(3, paused = false, seekTo = 0))
+        requireNotNull(rig.player.onEvent).invoke(PlayerEvent.Playing(0))
+        assertEquals(rig.trackUriOf(3), rig.engine.now.value?.uri)
+    }
+
+    @Test
     fun another_device_taking_playback_is_seen_at_once() = runTest {
         val rig = Rig(backgroundScope)
         rig.start()

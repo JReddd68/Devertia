@@ -2041,20 +2041,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             watchSkip(movedAt, from)
             return
         }
-        watchSkip(movedAt, from)
-        // Reported (Pixel 8, beta.8): the page answers "ok" to the skip and stays on the song, so
-        // the tap only dimmed the sound for a second. Still on it a moment later: the song the
-        // skip pointed at is asked for by name.
-        if (sent != null) scope.launch {
-            delay(NEXT_LOST_MS)
-            val i = liveIntent()
-            if (i == null || i !== sent || skipsHeld || pausedByUser || remoteActive) return@launch
-            val now = lastTrackState?.item?.uri
-            if (now != null && now == i.from) {
-                bridge.logger?.invoke("skip lost by the page: playing ${i.item.name}")
-                runCatching { replaySkip() }
-            }
-        }
+        watchSkip(movedAt, from, sent)
     }
 
     /**
@@ -2066,14 +2053,19 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
      * reloaded and plays on. Any later move of the user, a pause, an ad, or another device
      * playing ends the watch. [from]: the song skipped from, null when the skip had no song after it.
      */
-    private fun watchSkip(movedAt: Long, from: Uri?) {
+    private fun watchSkip(movedAt: Long, from: Uri?, sent: Intent? = null) {
         if (from == null) return
         scope.launch {
-            delay(SKIP_WATCH_MS)
-            var held = 0L
-            while (skipsHeld && held < SKIP_HELD_MAX_MS && userMoveAt == movedAt) { delay(1_000); held += 1_000 }
+            if (sent != null) delay(NEXT_LOST_MS)
+            val retryEarly = sent != null && liveIntent() === sent && !skipsHeld &&
+                !remoteControl && lastTrackState?.item?.uri == from && skipStuck(movedAt, from)
+            if (!retryEarly) {
+                delay(if (sent == null) SKIP_WATCH_MS else SKIP_WATCH_MS - NEXT_LOST_MS)
+                var held = 0L
+                while (skipsHeld && held < SKIP_HELD_MAX_MS && userMoveAt == movedAt) { delay(1_000); held += 1_000 }
+            }
             if (!skipStuck(movedAt, from)) return@launch
-            bridge.logger?.invoke("skip stuck: still on the same song after ${SKIP_WATCH_MS / 1000} s, playing the next one by name")
+            bridge.logger?.invoke("skip stuck: still on the same song, playing the next one by name")
             runCatching { replaySkip() }.onFailure { bridge.logger?.invoke("skip replay failed: ${it.message}") }
             delay(SKIP_REPLAY_MS)
             if (!skipStuck(movedAt, from)) return@launch
