@@ -46,6 +46,7 @@
   };
   let want = stored();
   let audible = false;
+  let wantsPlayback = false;
   window.__mspAudible = audible;
 
   const player = () => {
@@ -117,6 +118,27 @@
   let last = '';
   let lastAt = 0;
   let observedPlayer = null;
+  let confirmingListening = false;
+  // The hidden official page can stop for its "Are you still listening?" dialog.
+  // Confirm only that dialog, for our requested song, after an explicit resume.
+  // Never turn a user/system pause into a generic auto-resume loop.
+  const continueListening = () => {
+    if (!wantsPlayback || !want || confirmingListening) return;
+    const p = player();
+    if (!p || (p.getVideoData() || {}).video_id !== want) return;
+    const prompt = document.querySelector('ytmusic-you-there-renderer');
+    const dialog = prompt && prompt.closest('tp-yt-paper-dialog');
+    if (!dialog || dialog.opened !== true) return;
+    const button = prompt.querySelector('[dialog-confirm] button');
+    if (button && !button.disabled && button.getAttribute('aria-disabled') !== 'true') {
+      confirmingListening = true;
+      try {
+        button.click();
+        // Dismissing the dialog does not reliably restart an already paused element.
+        if (wantsPlayback && (p.getVideoData() || {}).video_id === want) p.playVideo();
+      } finally { confirmingListening = false; }
+    }
+  };
   const playerChanged = () => tick(true);
   const tick = (force = false) => {
     const p = player();
@@ -127,6 +149,7 @@
     }
     unheard();
     lowest();
+    continueListening();
     let s = state();
     if (guard(s)) s = state();
     if (!s) return;
@@ -170,9 +193,9 @@
       }, OPEN_CHECK_MS);
       return 'inapp';
     },
-    want: (a) => { want = a.videoId ? String(a.videoId) : null; store(want); tick(); return want; },
-    pause: () => { needPlayer().pauseVideo(); tick(); return true; },
-    resume: () => { const p = needPlayer(); unheard(); p.playVideo(); tick(true); return true; },
+    want: (a) => { want = a.videoId ? String(a.videoId) : null; if (!want) wantsPlayback = false; store(want); tick(); return want; },
+    pause: () => { wantsPlayback = false; needPlayer().pauseVideo(); tick(); return true; },
+    resume: () => { const p = needPlayer(); wantsPlayback = true; unheard(); p.playVideo(); tick(true); return true; },
     seek: (a) => { needPlayer().seekTo(Math.max(0, Number(a.ms) || 0) / 1000, true); return true; },
   };
 

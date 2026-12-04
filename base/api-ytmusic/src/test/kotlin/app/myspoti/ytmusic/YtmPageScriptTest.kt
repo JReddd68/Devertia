@@ -17,6 +17,17 @@ import java.util.concurrent.TimeUnit
  * posts and what it does to the player. Skipped where Node is not installed.
  */
 class YtmPageScriptTest {
+    @Test fun `inactivity confirmation respects playback intent and requested song`() {
+        val bin = node()
+        assumeTrue(bin != null, "Node is not installed")
+        val p = ProcessBuilder(bin, resourceFile("/node/ytm-page-harness.js").path,
+            resourceFile("/ytmusic/ytm-page.js").path, "inactivity").redirectErrorStream(true).start()
+        assertTrue(p.waitFor(30, TimeUnit.SECONDS))
+        val out = p.inputStream.bufferedReader().readText()
+        assertEquals(0, p.exitValue(), out)
+        assertEquals("true", Json.parseToJsonElement(out.trim()).jsonObject["passed"]!!.jsonPrimitive.content)
+    }
+
     private fun node(): String? {
         val bin = System.getProperty("myspoti.node")?.takeIf { it.isNotBlank() } ?: "node"
         return runCatching {

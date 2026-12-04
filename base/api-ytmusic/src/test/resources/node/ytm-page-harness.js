@@ -65,6 +65,42 @@ const src = fs.readFileSync(process.argv[2], 'utf8');
 const run = () => timers.forEach((f) => f && f());
 
 (async () => {
+  if (process.argv[3] === 'inactivity') {
+    const assert = require('assert/strict');
+    let clicks = 0;
+    const dialog = { opened: true };
+    const button = { disabled: false, getAttribute: () => null, click() { clicks++; dialog.opened = false; } };
+    const prompt = { closest: () => dialog, querySelector: () => button };
+    const query = document.querySelector;
+    document.querySelector = s => s === 'ytmusic-you-there-renderer' ? prompt : query(s);
+    vm.runInContext(src, context); run();
+    const page = window.MyspotiPage;
+    await page.call(70, 'want', { videoId: player.video });
+    run(); assert.equal(clicks, 0, 'no playback request');
+    await page.call(71, 'resume', {});
+    assert.equal(clicks, 1, 'confirm the observed inactivity dialog');
+    run(); assert.equal(clicks, 1, 'closed dialog is not confirmed again');
+    player.st = 2; dialog.opened = true; run();
+    assert.equal(clicks, 2, 'new inactivity pause is confirmed');
+    assert.equal(player.st, 1, 'confirmation explicitly restarts paused media');
+    dialog.opened = true;
+    await page.call(72, 'pause', {});
+    run(); assert.equal(clicks, 2, 'explicit pause wins');
+    dialog.opened = false;
+    await page.call(73, 'resume', {});
+    player.st = 2; run();
+    assert.equal(player.st, 2, 'ordinary external pause stays paused');
+    dialog.opened = true;
+    player.video = 'vidUNASKED1'; run();
+    assert.equal(clicks, 2, 'unrequested song cannot resume');
+    player.video = storage.get('mspWant');
+    button.disabled = true; run();
+    assert.equal(clicks, 2, 'disabled confirmation stays untouched');
+    button.disabled = false;
+    await page.call(74, 'want', { videoId: null });
+    run(); assert.equal(clicks, 2, 'stopped playback stays stopped');
+    console.log(JSON.stringify({ passed: true })); return;
+  }
   if (process.argv[3] === 'clock') {
     vm.runInContext(src, context); run();
     const page = window.MyspotiPage;
