@@ -402,7 +402,12 @@ object AutoMix {
             // On battery 3: measured on the S24, 5 made the same song's analysis slower (7.6 s against 5.5 s),
             // the extra cores being small ones and the next song's decode running meanwhile.
             val threads = if (performancePriority) 1 else if (frugal()) 2 else if (charging()) THREADS else minOf(THREADS, 3)
-            val a = Analyzer.analyze(pcm.mid, pcm.side, model(), { cancelled() || resolved !== streamOf(uri) }, threads, pcm.length)
+            val a = try {
+                Analyzer.analyze(pcm.mid, pcm.side, model(), { cancelled() || resolved !== streamOf(uri) }, threads, pcm.length)
+            } finally {
+                // Low-memory mode: the ONNX session and its weights are freed between songs (reloaded from the asset by the next analysis).
+                if (app.myspoti.power.EnergySettings.state.value.policy.lowMemory) releaseModel()
+            }
             if (cancelled() || cacheKey != key(uri) || resolved !== streamOf(uri)) return null
             synchronized(diskLock) {
                 if (cancelled()) return null
@@ -447,6 +452,12 @@ object AutoMix {
 
     private var beatThis: BeatThis? = null
     private var modelFailed = false
+
+    /** Frees the loaded model; [model] loads it again on the next analysis. Only the worker calls this. */
+    private fun releaseModel() {
+        beatThis?.let { runCatching { it.close() } }
+        beatThis = null
+    }
 
     /** Beat This, loaded once on the worker (null if it cannot run here: the onsets then decide alone). */
     private fun model(): BeatThis? {

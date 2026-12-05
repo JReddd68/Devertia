@@ -273,6 +273,12 @@ fun SettingsScreen(navController: NavController) {
                 onChecked = app.myspoti.power.EnergySettings::setThermalGuard,
             )
             OptionRow(
+                label = stringResource(R.string.low_memory_title),
+                detail = stringResource(R.string.low_memory_summary),
+                checked = energy.lowMemory,
+                onChecked = app.myspoti.power.EnergySettings::setLowMemory,
+            )
+            OptionRow(
                 label = stringResource(R.string.data_saver_title),
                 detail = stringResource(R.string.data_saver_summary),
                 checked = com.music.spotui.data.DataSaver.enabled,

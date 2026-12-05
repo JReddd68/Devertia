@@ -16,9 +16,11 @@ data class EnergyPolicy(
     val preferHighRefresh: Boolean = true,
     /** The phone is hot: the same limits as the saver for the screen and the animations (not for lookups), until it cools. */
     val thermalLimited: Boolean = false,
+    /** The user's low-memory switch: no decorative video or loops, and big working sets (the AutoMix model) are released after use. */
+    val lowMemory: Boolean = false,
 ) {
-    /** Decorative motion (a wallpaper video, looping artwork) stands still: the saver is on or the phone is hot. */
-    val lowPower: Boolean get() = saverEnabled || thermalLimited
+    /** Decorative motion (a wallpaper video, looping artwork) stands still: the saver is on, the low-memory mode is on or the phone is hot. */
+    val lowPower: Boolean get() = saverEnabled || thermalLimited || lowMemory
 
 
     companion object {
@@ -32,6 +34,7 @@ data class EnergyPolicy(
             canvasEnabled: Boolean = true,
             smoothDisplay: Boolean = true,
             thermalLimited: Boolean = false,
+            lowMemory: Boolean = false,
         ): EnergyPolicy {
             val saver = manualSaver
             // The saver and the heat limit the screen and the animations the same way.
@@ -39,7 +42,8 @@ data class EnergyPolicy(
             return EnergyPolicy(
                 saverEnabled = saver,
                 oledBlack = blackPreference,
-                allowCanvas = !limited && canvasEnabled,
+                // Canvas loops are video decoders: the low-memory mode drops them without touching the frame rates.
+                allowCanvas = !limited && !lowMemory && canvasEnabled,
                 videoMaxHeight = if (limited) 480 else 1080,
                 allowBackgroundLookups = !saver,
                 progressFps = if (limited) 20 else 30,
@@ -47,6 +51,7 @@ data class EnergyPolicy(
                 displayRefreshCap = if (limited) 60f else 0f,
                 preferHighRefresh = smoothDisplay && !limited,
                 thermalLimited = thermalLimited,
+                lowMemory = lowMemory,
             )
         }
     }
@@ -64,7 +69,9 @@ data class EnergyState(
     val thermalGuard: Boolean = true,
     /** The phone reports it is hot (not saved: it is read from Android as it changes). */
     val thermalHot: Boolean = false,
+    /** The user's switch: keep the app's memory small (see [EnergyPolicy.lowMemory]). */
+    val lowMemory: Boolean = false,
 ) {
     val policy: EnergyPolicy
-        get() = EnergyPolicy.resolve(manualSaver, blackPreference, canvasEnabled, smoothDisplay, thermalLimited = thermalGuard && thermalHot)
+        get() = EnergyPolicy.resolve(manualSaver, blackPreference, canvasEnabled, smoothDisplay, thermalLimited = thermalGuard && thermalHot, lowMemory = lowMemory)
 }

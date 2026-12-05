@@ -1002,6 +1002,10 @@ private fun DataPage(back: () -> Unit) {
                     detail = stringResource(if (energy.policy.thermalLimited) R.string.thermal_guard_active else R.string.thermal_guard_summary))
             }
             row {
+                ImmersiveSwitchRow(stringResource(R.string.low_memory_title), checked = energy.lowMemory,
+                    onChecked = app.myspoti.power.EnergySettings::setLowMemory, detail = stringResource(R.string.low_memory_summary))
+            }
+            row {
                 ImmersiveSwitchRow(stringResource(R.string.data_saver_title), checked = com.music.spotui.data.DataSaver.enabled,
                     onChecked = com.music.spotui.data.DataSaver::set, detail = stringResource(R.string.data_saver_summary))
             }

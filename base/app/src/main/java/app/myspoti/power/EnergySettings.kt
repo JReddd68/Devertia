@@ -66,6 +66,11 @@ object EnergySettings {
         refresh()
     }
 
+    fun setLowMemory(enabled: Boolean) {
+        preferences?.edit { putBoolean("low_memory", enabled) }
+        refresh()
+    }
+
     fun setSaver(enabled: Boolean) {
         preferences?.edit { putBoolean("manual_saver", enabled) }
         refresh()
@@ -90,6 +95,7 @@ object EnergySettings {
             smoothDisplay = preferences?.getBoolean("smooth_display", true) != false,
             thermalGuard = preferences?.getBoolean("thermal_guard", true) != false,
             thermalHot = hot,
+            lowMemory = preferences?.getBoolean("low_memory", false) == true,
         )
         mutableState.value = next
         oledBlack = next.policy.oledBlack

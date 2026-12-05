@@ -158,9 +158,13 @@ class HiddenPageHost(
         return done.await()
     }
 
-    override suspend fun evaluate(script: String) = onMain { view.evaluateJavascript(script, null) }
+    // A page that was freed by [unload] has nothing to run a script in: no view is made for it.
+    override suspend fun evaluate(script: String) = onMain { if (_view != null) view.evaluateJavascript(script, null) }
 
-    override suspend fun navigate(url: String) = onMain { view.loadUrl(url) }
+    override suspend fun navigate(url: String) = onMain {
+        if (freed) { freed = false; container?.let { attach(it) } }
+        view.loadUrl(url)
+    }
 
     override suspend fun header(url: String): String? = onMain { cookies().getCookie(url) }
 
@@ -208,6 +212,7 @@ class HiddenPageHost(
 
     fun attach(container: ViewGroup) = main.post {
         this.container = container
+        if (freed && _view == null) return@post
         val v = view
         (v.parent as? ViewGroup)?.removeView(v)
         container.addView(v, ViewGroup.LayoutParams(1, 1))
@@ -224,8 +229,24 @@ class HiddenPageHost(
         _view?.let { (it.parent as? ViewGroup)?.removeView(it) }
     }
 
-    /** Frees the page (provider changed, signed out, data saver). [navigate] loads it again. */
-    fun unload() = main.post { loaded = false; _view?.loadUrl("about:blank") }
+    /**
+     * Frees the page (provider changed, signed out, data saver). [navigate] loads it again.
+     * The view is destroyed: loading about:blank in it left the page's renderer process running.
+     */
+    fun unload() = main.post {
+        loaded = false
+        val v = _view ?: return@post
+        freed = true
+        (v.parent as? ViewGroup)?.removeView(v)
+        _view = null
+        channel = null
+        (v as? AwakeWebView)?.releaseFromWindow()
+        runCatching { v.stopLoading() }
+        runCatching { v.destroy() }
+    }
+
+    /** Set by [unload]: the view is gone on purpose. [navigate] makes a new one in the same container; [attach] does not make one just for being attached. */
+    private var freed = false
 
     /**
      * A WebView of the provider's official sign-in ([signInUrl]) on the same profile, for the user to

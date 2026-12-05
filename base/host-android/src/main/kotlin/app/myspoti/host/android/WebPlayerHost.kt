@@ -1066,8 +1066,12 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
         runCatching { view.setRendererPriorityPolicy(if (awake) WebView.RENDERER_PRIORITY_IMPORTANT else WebView.RENDERER_PRIORITY_BOUND, false) }
     }
 
-    /** Frees the page (data saver, low memory). [load] brings it back. */
-    fun unload() = main.post { loadAsked = false; view.loadUrl("about:blank") }
+    /**
+     * Frees the page (data saver, low memory). [load] brings it back.
+     * The view is destroyed and made again empty (as after a dead renderer, see [rebuild]): loading
+     * about:blank in it left the page's renderer process running.
+     */
+    fun unload() = main.post { loadAsked = false; rebuild { } }
 
     companion object {
         /** Logcat tag of the engine: `adb logcat -s Myspoti`. */
