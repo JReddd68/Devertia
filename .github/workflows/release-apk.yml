@@ -1,0 +1,26 @@
+name: Release APK (arm64)
+on:
+  workflow_dispatch:
+defaults:
+  run:
+    working-directory: base
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platforms;android-37.0 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: chmod +x gradlew
+      - run: ./gradlew assembleRelease -PoverDev -Pabis=arm64-v8a
+      - uses: actions/upload-artifact@v7
+        with:
+          name: revera-release-arm64
+          path: base/app/build/outputs/apk/release/*.apk
+          retention-days: 14
